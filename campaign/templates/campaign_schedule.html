@@ -1,0 +1,360 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container-fluid">
+
+    <nav class="stepper" aria-label="Progress">
+        <ol class="stepper-list">
+
+            <li class="stepper-item completed" data-step="1">
+                <div class="step-circle completed-circle">1</div>
+                <div class="step-label completed-label">Campaign Details</div>
+            </li>
+
+            <li class="stepper-item completed" data-step="2">
+                <div class="step-circle completed-circle">2</div>
+                <div class="step-label completed-label">Target Audience</div>
+            </li>
+
+            <li class="stepper-item completed" data-step="3">
+                <div class="step-circle completed-circle">3</div>
+                <div class="step-label completed-label">Message</div>
+            </li>
+
+            <li class="stepper-item active" data-step="4">
+                <div class="step-circle">4</div>
+                <div class="step-label">Schedule</div>
+            </li>
+
+            <li class="stepper-item" data-step="5">
+                <div class="step-circle">5</div>
+                <div class="step-label">Review</div>
+            </li>
+
+        </ol>
+    </nav>
+
+    <div class="form-card">
+        <form id="step4-form" method="post">
+            {% csrf_token %}
+            <div class="d-flex justify-content-between align-items-center ">
+                <div class="step-header-text">
+                    <span class="step-bullet"></span>
+                    <span class="text-black">Step 4 to 5</span>
+                </div>
+                <button type="submit" class="btn text-white logo-backgroundColor">
+                    Save & Continue <i class="fa-solid fa-arrow-right ms-1"></i>
+                </button>
+            </div>
+
+        <h5 class="fw-bold mb-4">Schedule & Follow-ups</h5>
+
+    <div class="row">
+        <div class="col-md-5 mb-4">
+            <div class="schedule-config-card h-100">
+                <div class="mb-3">
+                    <label for="startDate" class="form-label">Start Date</label>
+                    <div class="input-group">
+                        <input type="date" class="form-control date-input" id="startDate" name="start_date" placeholder="Select Date" value="{{ start_date }}">
+                        <span class="input-group-text date-icon" role="button" tabindex="0"><i class="fa-regular fa-calendar-days"></i></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="startTime" class="form-label">Start Time</label>
+                    <input type="time" class="form-control" id="startTime" name="start_time" value="{{ start_time }}">
+                </div>
+
+                <div class="mb-4">
+                    <label for="timezone" class="form-label">Timezone</label>
+                    <select class="form-select" id="timezone" name="timezone">
+                        <option {% if timezone == "Indian Standard Time" %}selected{% endif %}>Indian Standard Time</option>
+                        <option {% if timezone == "Eastern Standard Time" %}selected{% endif %}>Eastern Standard Time</option>
+                        <option {% if timezone == "Pacific Standard Time" %}selected{% endif %}>Pacific Standard Time</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label for="messagesPerDay" class="form-label d-flex justify-content-between">
+                        Messages Per Day
+                        <span class="text-muted small">Max 1000</span>
+                    </label>
+                    <input type="number" class="form-control" id="messagesPerDay" name="messages_per_day" value="{{ messages_per_day|default:'500' }}" min="1" max="1000">
+                </div>
+
+                <div class="mb-3">
+                    <label for="sendingBetween" class="form-label">Sending Messages Between</label>
+                    <input type="text" class="form-control" id="sendingBetween" name="sending_between" value="{{ sending_between|default:'10:00 AM - 06:00 PM' }}">
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <!-- Initial Message Preview -->
+            <div class="message-preview-card">
+                <div class="message-header">
+                    <div>
+                    <h6>Initial Message</h6>
+                    <span class="date">21 June 2025</span>
+                    </div>
+                    <i class="fa-solid fa-pencil edit-icon" onclick="openEditPopup('initial')"></i>
+                </div>
+                <p class="message-content" id="initial-message-preview">
+                    {{ initial_message }}
+                </p>
+            </div>
+
+            <!-- Follow-up Messages Previews -->
+            {% for followup in followups %}
+            {% if followup.message %}  <!-- Only display if message exists -->
+            <div class="message-preview-card">
+                <div class="message-header">
+                    <h6>Follow-up {{ forloop.counter }}</h6>
+                    <span class="date">25 June 2025</span>
+                    <i class="fa-solid fa-pencil edit-icon" onclick="openEditPopup('followup', {{ forloop.counter0 }})"></i>
+                </div>
+                <p class="message-content followup-preview" data-index="{{ forloop.counter0 }}">
+                    {{ followup.message }}
+                </p>
+                <div class="follow-up-meta">
+                    Send After: <span class="highlight-green">{{ followup.send_after|default:"3 Days" }}</span> 
+                    If: <span class="highlight-green">{{ followup.condition|default:"No Reply" }}</span>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+
+            <a href="{% url 'campaign_step3' %}" class="btn add-follow-up-btn">
+                <i class="fa-solid fa-plus me-2"></i> Add Another Follow-up
+            </a>
+        </div>
+    </div>
+
+    </form>
+</div>
+</div>
+
+<!-- Edit Popup for Initial Message -->
+<div id="edit-initial-popup" class="edit-popup" style="display: none;">
+    <div class="popup-content">
+        <div class="popup-header">
+            <h5>Edit Initial Message</h5>
+            <span class="close-btn" onclick="closeEditPopup('initial')">&times;</span>
+        </div>
+        <div class="popup-body">
+            <form id="edit-initial-form">
+                {% csrf_token %}
+                <textarea class="form-control message-textarea mb-3" id="edit-initial-textarea" name="initial_message" rows="4">{{ initial_message }}</textarea>
+                
+                <div class="message-footer mb-4">
+                    <div class="message-tools">
+                        <a href="#"><i class="fa-solid fa-paperclip me-1"></i> Attach Media</a>
+                        <a href="#"><i class="fa-solid fa-tag me-1"></i> Add Variables</a>
+                        <a href="#"><i class="fa-solid fa-file-lines me-1"></i> Templates</a>
+                    </div>
+                    <div class="message-formatting">
+                        <i class="fa-solid fa-bold text-muted me-2" title="Bold"></i>
+                        <i class="fa-solid fa-italic text-muted" title="Italic"></i>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-end gap-2">
+                      <button type="button" class="btn" onclick="closeEditPopup('initial')">Cancel</button>
+                    <button type="submit" class="btn text-white logo-backgroundColor">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Popup for Follow-up Messages -->
+<div id="edit-followup-popup" class="edit-popup" style="display: none;">
+    <div class="popup-content">
+        <div class="popup-header">
+            <h5>Edit Follow-up Message</h5>
+            <span class="close-btn" onclick="closeEditPopup('followup')">&times;</span>
+        </div>
+        <div class="popup-body">
+            <form id="edit-followup-form">
+                {% csrf_token %}
+                <input type="hidden" id="edit-followup-index" name="followup_index">
+                
+                <textarea class="form-control message-textarea mb-3" id="edit-followup-textarea" name="followup_message" rows="4"></textarea>
+                
+                <div class="message-footer mb-4">
+                    <div class="message-tools">
+                        <a href="#"><i class="fa-solid fa-paperclip me-1"></i> Attach Media</a>
+                        <a href="#"><i class="fa-solid fa-tag me-1"></i> Add Variables</a>
+                        <a href="#"><i class="fa-solid fa-file-lines me-1"></i> Templates</a>
+                    </div>
+                   
+                </div>
+                
+                <!-- Condition and Send After -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">Choose condition if</label>
+                        <select class="form-select form-select-sm" id="edit-followup-condition" name="condition">
+                            <option value="No Reply">No Reply</option>
+                            <option value="Read">Read</option>
+                            <option value="Clicked Link">Clicked Link</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">Send After</label>
+                        <select class="form-select form-select-sm" id="edit-followup-send-after" name="send_after">
+                            <option value="3 Days">3 Days</option>
+                            <option value="1 Day">1 Day</option>
+                            <option value="1 Week">1 Week</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-end gap-2">
+                     <button type="button" class="btn" onclick="closeEditPopup('followup')">Cancel</button>
+                    <button type="submit" class="btn text-white logo-backgroundColor">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+
+/* Hide native calendar icon */
+.date-input::-webkit-calendar-picker-indicator { display: none; }
+.date-input::-webkit-inner-spin-button,
+.date-input::-webkit-clear-button { display: none; }
+.date-input { -webkit-appearance: none; -moz-appearance: none; appearance: none; }
+.date-icon { cursor: pointer; }
+</style>
+
+<script>
+let currentFollowupIndex = null;
+
+function openEditPopup(type, index = null) {
+    if (type === 'initial') {
+        // Set current initial message in textarea
+        document.getElementById('edit-initial-textarea').value = document.getElementById('initial-message-preview').innerText;
+        document.getElementById('edit-initial-popup').style.display = 'flex';
+    } else if (type === 'followup') {
+        currentFollowupIndex = index;
+        document.getElementById('edit-followup-index').value = index;
+        
+        // Get the followup data from the preview
+        const previewElement = document.querySelector(`.followup-preview[data-index="${index}"]`);
+        if (previewElement) {
+            document.getElementById('edit-followup-textarea').value = previewElement.innerText;
+            
+            // Get condition and send-after from meta
+            const metaElement = previewElement.nextElementSibling;
+            if (metaElement) {
+                const sendAfterMatch = metaElement.innerHTML.match(/Send After: <span[^>]*>([^<]*)<\/span>/);
+                const conditionMatch = metaElement.innerHTML.match(/If: <span[^>]*>([^<]*)<\/span>/);
+                
+                if (sendAfterMatch) document.getElementById('edit-followup-send-after').value = sendAfterMatch[1];
+                if (conditionMatch) document.getElementById('edit-followup-condition').value = conditionMatch[1];
+            }
+        }
+        document.getElementById('edit-followup-popup').style.display = 'flex';
+    }
+}
+
+function closeEditPopup(type) {
+    if (type === 'initial') {
+        document.getElementById('edit-initial-popup').style.display = 'none';
+    } else if (type === 'followup') {
+        document.getElementById('edit-followup-popup').style.display = 'none';
+        currentFollowupIndex = null;
+    }
+}
+
+// Handle form submissions
+document.getElementById('edit-initial-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    
+    fetch(window.location.href, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('initial-message-preview').innerText = data.initial_message;
+            closeEditPopup('initial');
+        }
+    })
+    .catch(error => console.error('Error:', error));
+});
+
+document.getElementById('edit-followup-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    
+    fetch(window.location.href, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update the preview
+            const previewElement = document.querySelector(`.followup-preview[data-index="${currentFollowupIndex}"]`);
+            if (previewElement) {
+                previewElement.innerText = data.followup_message;
+                const metaElement = previewElement.nextElementSibling;
+                if (metaElement) {
+                    metaElement.innerHTML = `Send After: <span class="highlight-green">${data.send_after}</span> If: <span class="highlight-green">${data.condition}</span>`;
+                }
+            }
+            closeEditPopup('followup');
+        }
+    })
+    .catch(error => console.error('Error:', error));
+});
+
+// Close popup when clicking outside
+document.addEventListener('click', function(event) {
+    const initialPopup = document.getElementById('edit-initial-popup');
+    const followupPopup = document.getElementById('edit-followup-popup');
+    
+    if (initialPopup.style.display === 'flex' && event.target === initialPopup) {
+        closeEditPopup('initial');
+    }
+    if (followupPopup.style.display === 'flex' && event.target === followupPopup) {
+        closeEditPopup('followup');
+    }
+});
+
+// Calendar picker functionality
+document.addEventListener('DOMContentLoaded', function () {
+    var input = document.getElementById('startDate');
+    if (!input) return;
+    var icon = input.parentElement.querySelector('.date-icon');
+
+    function openPicker() {
+        if (typeof input.showPicker === 'function') {
+            input.showPicker();
+        } else {
+            input.focus();
+        }
+    }
+
+    icon.addEventListener('click', openPicker);
+    icon.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openPicker();
+        }
+    });
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,603 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container-fluid">
+
+    <nav class="stepper" aria-label="Progress">
+        <ol class="stepper-list">
+
+            <li class="stepper-item completed" data-step="1">
+                <div class="step-circle completed-circle">1</div>
+                <div class="step-label completed-label">Campaign Details</div>
+            </li>
+
+            <li class="stepper-item completed" data-step="2">
+                <div class="step-circle completed-circle">2</div>
+                <div class="step-label completed-label">Target Audience</div>
+            </li>
+
+            <li class="stepper-item active" data-step="3">
+                <div class="step-circle">3</div>
+                <div class="step-label">Message</div>
+            </li>
+
+            <li class="stepper-item" data-step="4">
+                <div class="step-circle">4</div>
+                <div class="step-label">Schedule</div>
+            </li>
+
+            <li class="stepper-item" data-step="5">
+                <div class="step-circle">5</div>
+                <div class="step-label">Review</div>
+            </li>
+
+        </ol>
+    </nav>
+    <div class="form-card">
+        <form id="step3-form" method="post">
+            {% csrf_token %}
+            <div class="d-flex justify-content-between align-items-center ">
+                <div class="step-header-text">
+                    <span class="step-bullet"></span>
+                    <span class="text-black">Step 3 to 5</span>
+                </div>
+                <button type="submit" class="btn text-white logo-backgroundColor">
+                    Save & Continue <i class="fa-solid fa-arrow-right ms-1"></i>
+                </button>
+            </div>
+
+
+        <div class="message-card">
+            <h5 class="fw-bold mb-4">Initial Message</h5>
+
+            <textarea class="form-control message-textarea mb-3"
+                name="initial_message" 
+                placeholder="Write your initial message here..." required>{{ initial_message }}</textarea>
+
+            <div class="message-footer mb-4">
+                <div class="message-tools">
+                    <a href="#"><i class="fa-solid fa-paperclip me-1"></i> Attach Media</a>
+                    <a href="#" id="open-variable-popup-initial" class="text-decoration-none" role="button">
+  <i class="fa-solid fa-tag me-1"></i> Add Variables
+</a>
+                    <a href="#"><i class="fa-solid fa-file-lines me-1"></i> Templates</a>
+                </div>
+                <div class="message-formatting">
+                    <i class="fa-solid fa-bold text-muted me-2" title="Bold"></i>
+                    <i class="fa-solid fa-italic text-muted" title="Italic"></i>
+                </div>
+            </div>
+
+   <div id="variable-popup" class="variable-popup" aria-hidden="true">
+    <div class="popup-box">
+
+        <span id="close-variable-popup" class="close-btn">&times;</span>
+
+        <h6 class="mb-2">Insert Variable</h6>
+
+        <div id="variable-list">
+            {% for field in variable_list %}
+                <button type="button"
+                        class="variable-item"
+                        data-var="{{ field }}">
+                    {{ field }}
+                </button>
+            {% endfor %}
+            {% if variable_list|length == 0 %}
+                <p class="text-muted small">No variables found. Upload CSV in Step 2.</p>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+
+
+<style>
+.variable-popup {
+  position: fixed;
+  inset: 0;
+  display: none;              /* open via JS */
+  justify-content: center;
+  align-items: center;
+  background: rgba(0,0,0,0.45);
+  z-index: 5000;
+  padding: 20px;
+}
+.variable-popup[aria-hidden="false"] { display: flex; }
+.variable-popup-content {
+  width: 380px;
+  max-height: 75vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 10px;
+  padding: 18px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+}
+.variable-item { cursor: pointer; }
+.smart-question-box {
+    background: #fff;
+    padding: 14px 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.smart-question-box:hover {
+    background: #f9fafb;
+}
+
+.smart-content {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-top: none;
+    padding: 16px;
+    border-radius: 0 0 8px 8px;
+}
+
+.rotate-icon {
+    transition: transform 0.3s ease;
+}
+
+.rotate-icon.open {
+    transform: rotate(90deg);
+}
+
+.remove-area {
+    text-align: right;
+}
+.remove-followup-section{
+    float: right;
+}
+
+</style>
+
+
+
+        <h6 class="fw-bold mb-3">Smart Question</h6>
+
+            <div id="smart-question-wrapper">
+
+                <!-- SMART QUESTION TEMPLATE -->
+                <div class="smart-question-block mb-3">
+
+                    <!-- REMOVE BUTTON (hidden for first block) -->
+                    <div class="text-end mb-1 remove-area d-none">
+                        <button type="button" class="btn btn-sm btn-danger remove-smart">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+
+                    <!-- IF INTERESTED -->
+                    <div class="smart-question-box smart-toggle">
+                        <span>If Interested</span>
+                        <i class="fa-solid fa-angle-right text-muted rotate-icon"></i>
+                    </div>
+
+                    <div class="smart-content d-none">
+                    
+
+                        <textarea class="form-control" name="if_interested_msg[]" rows="3"
+                            placeholder="Type your message..." ></textarea>
+                    </div>
+
+                    <!-- STOP MESSAGES -->
+                    <div class="smart-question-box smart-toggle mt-3">
+                        <span>Stop Messages</span>
+                        <i class="fa-solid fa-angle-right text-muted rotate-icon"></i>
+                    </div>
+
+                    <div class="smart-content d-none">
+                    
+
+                        <textarea class="form-control" name="stop_msg[]" rows="3"
+                            placeholder="Type your message..."></textarea>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ADD SMART QUESTION BUTTON -->
+            <button id="add-smart-question" type="button"
+                    class="btn btn-outline-success btn-sm mt-3">
+                <i class="fa-solid fa-plus me-1"></i> Add Smart Question
+            </button>
+
+
+
+        </div>
+
+        <!-- CONTAINER THAT WILL HOLD MULTIPLE FOLLOW-UP SECTIONS -->
+<div id="followup-sections"></div>
+
+<!-- FOOTER ADD BUTTON -->
+<div class="d-flex justify-content-between align-items-center mt-3 mb-5">
+    <p class="small text-muted mb-0">
+        <i class="fa-solid fa-lightbulb text-warning me-2"></i>
+        Use Smart Questions to automate user engagement flow.
+    </p>
+
+    <button id="add-followup-section" type="button" class="btn btn-success">
+        <i class="fa-solid fa-plus me-2"></i> Add Follow-up Message
+    </button>
+</div>
+<!-- ================= TEMPLATE (HIDDEN) ================= -->
+<div id="followup-template" style="display:none;">
+    <div class="message-card followup-section mt-4">
+
+        <h5 class="fw-bold mb-3">Follow-Up Message</h5>
+
+        <textarea class="form-control message-textarea mb-3"
+            name="followup_message[]"
+            placeholder="Write your follow-up message here..."></textarea>
+
+        <div class="message-footer mb-4">
+            <div class="message-tools">
+                <a href="#"><i class="fa-solid fa-paperclip me-1"></i> Attach Media</a>
+                <a href="#"><i class="fa-solid fa-tag me-1"></i> Add Variables</a>
+                <a href="#"><i class="fa-solid fa-file-lines me-1"></i> Templates</a>
+            </div>
+            <div class="message-formatting">
+                <i class="fa-solid fa-bold text-muted me-2" title="Bold"></i>
+                <i class="fa-solid fa-italic text-muted" title="Italic"></i>
+            </div>
+        </div>
+
+        <h6 class="fw-bold mb-3">Smart Question</h6>
+
+        <div class="followup-wrapper">
+
+            <!-- SMART QUESTION TEMPLATE BLOCK -->
+            <div class="followup-block mb-3">
+
+                <div class="text-end mb-1 followup-remove-area d-none">
+                    <button type="button" class="btn btn-sm btn-danger remove-followup">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
+
+                <div class="smart-question-box followup-toggle">
+                    <span>If Interested</span>
+                    <i class="fa-solid fa-angle-right text-muted rotate-icon"></i>
+                </div>
+                <div class="followup-content d-none">
+                    <textarea class="form-control"
+                        name="follow_if_interested_msg[][]" rows="3"
+                        placeholder="Type your message..."></textarea>
+                </div>
+
+                <div class="smart-question-box followup-toggle mt-3">
+                    <span>Stop Messages</span>
+                    <i class="fa-solid fa-angle-right text-muted rotate-icon"></i>
+                </div>
+                <div class="followup-content d-none">
+                    <textarea class="form-control"
+                        name="follow_stop_msg[][]" rows="3"
+                        placeholder="Type your message..."></textarea>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ADD SMART QUESTION BUTTON -->
+        <button type="button"
+                class="btn btn-outline-success btn-sm mt-2 mb-4 add-smart-question">
+            <i class="fa-solid fa-plus me-1"></i> Add Smart Question
+        </button>
+
+        <!-- CONDITION DROPDOWNS -->
+        <div class="row align-items-center mt-3">
+            <div class="col-md-5">
+                <label class="form-label small text-muted mb-1">Choose condition if</label>
+                <select name="condition[]" class="form-select form-select-sm">
+                    <option>No Reply</option>
+                    <option>Read</option>
+                    <option>Clicked Link</option>
+                </select>
+            </div>
+
+            <div class="col-md-5">
+                <label class="form-label small text-muted mb-1">Send After</label>
+                <select name="send_after[]" class="form-select form-select-sm">
+                    <option>3 Days</option>
+                    <option>1 Day</option>
+                    <option>1 Week</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+    </form>
+    </div>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // OPEN POPUP
+    document.querySelectorAll(".add-variable-link").forEach(btn => {
+        btn.addEventListener("click", function (e) {
+            e.preventDefault();
+            let modal = new bootstrap.Modal(document.getElementById("variableModal"));
+            modal.show();
+
+            // Save target textarea (Initial or Follow-up)
+            window.activeTextarea = this.closest(".message-card").querySelector("textarea");
+        });
+    });
+
+    // INSERT VARIABLE INTO TEXTAREA
+    document.querySelectorAll(".add-variable-btn").forEach(button => {
+        button.addEventListener("click", function () {
+            let variable = "{{ " + this.dataset.var + " }}";
+
+            if (window.activeTextarea) {
+                window.activeTextarea.value += " " + variable;
+            }
+
+            bootstrap.Modal.getInstance(document.getElementById("variableModal")).hide();
+        });
+    });
+
+});
+
+
+// =-------------init smart question toggles----------
+document.addEventListener("DOMContentLoaded", function () {
+
+    // handle toggle open/close
+    function attachToggleEvents(block) {
+        block.querySelectorAll(".smart-toggle").forEach(box => {
+            box.onclick = function () {
+                let icon = this.querySelector(".rotate-icon");
+                let content = this.nextElementSibling;
+
+                content.classList.toggle("d-none");
+                icon.classList.toggle("open");
+            };
+        });
+    }
+
+    // Attach toggle to first block
+    document.querySelectorAll(".smart-question-block").forEach(attachToggleEvents);
+
+
+    // ADD NEW SMART QUESTION BLOCK
+    document.getElementById("add-smart-question").addEventListener("click", function () {
+
+        let wrapper = document.getElementById("smart-question-wrapper");
+        let original = wrapper.querySelector(".smart-question-block");
+
+        let clone = original.cloneNode(true);
+
+        // Reset values
+        clone.querySelectorAll("input, textarea").forEach(el => el.value = "");
+
+        // Show remove button on cloned blocks
+        clone.querySelector(".remove-area").classList.remove("d-none");
+
+        // Attach toggle events to cloned block
+        attachToggleEvents(clone);
+
+        wrapper.appendChild(clone);
+    });
+
+
+    // REMOVE SMART QUESTION BLOCK
+    document.addEventListener("click", function (e) {
+        if (e.target.closest(".remove-smart")) {
+            let block = e.target.closest(".smart-question-block");
+            block.remove();
+        }
+    });
+
+});
+
+
+// =------------- follow-up toggles----------
+document.addEventListener("DOMContentLoaded", function () {
+
+    function attachToggle(block) {
+        block.querySelectorAll(".followup-toggle").forEach(t => {
+            t.onclick = function () {
+                const icon = this.querySelector(".rotate-icon");
+                const content = this.nextElementSibling;
+
+                content.classList.toggle("d-none");
+                icon.classList.toggle("open");
+            };
+        });
+    }
+
+    // Attach toggle to existing blocks
+    document.querySelectorAll(".followup-block").forEach(attachToggle);
+
+    // Add new block
+    document.getElementById("add-followup-btn").addEventListener("click", function () {
+        const wrapper = document.getElementById("followup-wrapper");
+        const first = wrapper.querySelector(".followup-block");
+
+        let clone = first.cloneNode(true);
+
+        // clear textareas only
+        clone.querySelectorAll("textarea").forEach(t => t.value = "");
+
+        // show remove button
+        clone.querySelector(".followup-remove-area").classList.remove("d-none");
+
+        attachToggle(clone);
+
+        wrapper.appendChild(clone);
+    });
+
+    // Remove block
+    document.addEventListener("click", function (e) {
+        if (e.target.closest(".remove-followup")) {
+            e.target.closest(".followup-block").remove();
+        }
+    });
+});
+
+
+</script><script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const popup = document.getElementById("variable-popup");
+    const closeBtn = document.getElementById("close-variable-popup");
+
+    const openInitial = document.getElementById("open-variable-popup-initial");
+    const openFollowup = document.getElementById("open-variable-popup-followup");
+
+    const initialTextarea = document.querySelector("textarea[name='initial_message']");
+    const followupTextarea = document.querySelector("textarea[name='followup_message']");
+
+    const varList = document.getElementById("variable-list");
+
+    let activeTextarea = null;
+
+    // OPEN popup
+    function openPopup(textarea) {
+        activeTextarea = textarea;
+        popup.style.display = "flex";
+        popup.setAttribute("aria-hidden", "false");
+    }
+
+    // CLOSE popup
+    function closePopup() {
+        popup.style.display = "none";
+        popup.setAttribute("aria-hidden", "true");
+        activeTextarea = null;
+    }
+
+    // OPEN for initial message
+    if (openInitial) {
+        openInitial.addEventListener("click", function (e) {
+            e.preventDefault();
+            openPopup(initialTextarea);
+        });
+    }
+
+    // OPEN for follow-up message
+    if (openFollowup) {
+        openFollowup.addEventListener("click", function (e) {
+            e.preventDefault();
+            openPopup(followupTextarea);
+        });
+    }
+
+    // CLOSE popup
+    if (closeBtn) {
+        closeBtn.addEventListener("click", closePopup);
+    }
+
+    // CLICK outside closes
+    popup.addEventListener("click", function (e) {
+        if (e.target === popup) {
+            closePopup();
+        }
+    });
+
+    // INSERT variable
+    varList.addEventListener("click", function (e) {
+        const btn = e.target.closest(".variable-item");
+        if (!btn) return;
+
+        const variable = '{' + '{' + btn.dataset.var + '}' + '}';
+
+        if (activeTextarea) {
+            const t = activeTextarea;
+            const start = t.selectionStart;
+            const end = t.selectionEnd;
+
+            t.value = t.value.substring(0, start) + variable + t.value.substring(end);
+            t.focus();
+        }
+
+        closePopup();
+    });
+
+});
+
+// =------------- follow-up sections ---------- 
+document.addEventListener("DOMContentLoaded", () => {
+
+    const sectionWrapper = document.getElementById("followup-sections");
+    const template = document.getElementById("followup-template");
+
+    // Attach toggle
+    function activateToggles(block) {
+        block.querySelectorAll(".followup-toggle").forEach(toggle => {
+            toggle.onclick = () => {
+                toggle.nextElementSibling.classList.toggle("d-none");
+                toggle.querySelector(".rotate-icon").classList.toggle("open");
+            };
+        });
+    }
+
+    // Creates a new smart-question block
+    function newSmartBlock(section) {
+        const block = section.querySelector(".followup-block").cloneNode(true);
+
+        block.querySelectorAll("textarea").forEach(t => t.value = "");
+        block.querySelector(".followup-remove-area").classList.remove("d-none");
+
+        activateToggles(block);
+        return block;
+    }
+
+    // Creates a full section
+    function newFollowupSection() {
+        const sec = template.firstElementChild.cloneNode(true);
+
+        // clear main textarea
+        sec.querySelector("textarea[name='followup_message[]']").value = "";
+
+        // Create and add remove button for the entire follow-up section
+        const sectionRemoveBtn = document.createElement("button");
+        sectionRemoveBtn.type = "button";
+        sectionRemoveBtn.className = "btn btn-sm btn-danger remove-followup-section mb-3";
+        sectionRemoveBtn.innerHTML = '<i class="fa-solid fa-trash"></i> ';
+        
+        // Add remove button at the top of the section
+        sec.insertBefore(sectionRemoveBtn, sec.firstChild);
+
+        // Hide remove button for FIRST smart question block
+        sec.querySelector(".followup-remove-area").classList.add("d-none");
+
+        // toggle activation
+        activateToggles(sec);
+
+        // Add Smart Question button inside section
+        sec.querySelector(".add-smart-question").onclick = () => {
+            sec.querySelector(".followup-wrapper").appendChild(newSmartBlock(sec));
+        };
+
+        return sec;
+    }
+
+    // Main Add Follow-up Message (whole section)
+    document.getElementById("add-followup-section").onclick = () => {
+        sectionWrapper.appendChild(newFollowupSection());
+    };
+
+    // Remove smart question blocks
+    document.addEventListener("click", e => {
+        const btn = e.target.closest(".remove-followup");
+        if (btn) btn.closest(".followup-block").remove();
+    });
+
+    // Remove entire follow-up sections
+    document.addEventListener("click", e => {
+        const btn = e.target.closest(".remove-followup-section");
+        if (btn) btn.closest(".followup-section").remove();
+    });
+
+});
+
+</script>
+
+
+{% endblock %}

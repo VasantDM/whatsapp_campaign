@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-md-9">
+        <h2 class="fw-bold mb-0">WhatsApp Campaigns</h2>
+    </div>
+    <div class="col-md-3 mt-3 mt-md-0 d-grid">
+        <a href="/create_campaign/" class="btn text-white logo-backgroundColor">
+            <i class="fa-solid fa-plus me-2"></i>New Campaign
+        </a>
+    </div>
+</div>
+
+<div class="row dashboard-cards mb-4">
+
+    <div class="col-12 col-sm-6 col-md-3 mb-3">
+        <div class="dash-card shadow-sm">
+            <div class="card-info">
+                <p class="card-title">Total Campaigns</p>
+                <h3>{{ total_campaigns }}</h3>
+            </div>
+            <div class="card-icon">
+                <i class="fa-solid fa-bullhorn"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-3 mb-3">
+        <div class="dash-card shadow-sm">
+            <div class="card-info">
+                <p class="card-title">Messages Sent</p>
+                <h3>{{ total_sent }}</h3>
+            </div>
+            <div class="card-icon">
+                <i class="fa-solid fa-paper-plane"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-3 mb-3">
+        <div class="dash-card shadow-sm">
+            <div class="card-info">
+                <p class="card-title">Replies</p>
+                <h3>{{ total_replies }}</h3>
+            </div>
+            <div class="card-icon">
+                <i class="fa-solid fa-reply"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-3 mb-3">
+        <div class="dash-card shadow-sm">
+            <div class="card-info">
+                <p class="card-title">Response Rate</p>
+                <h3>{{ response_rate }}%</h3>
+            </div>
+            <div class="card-icon">
+                <i class="fa-solid fa-chart-line"></i>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<div class="card shadow-sm">
+    <div class="card-header fw-bold">Recent Campaigns</div>
+    <div class="card-body p-0 table-responsive">
+
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Campaign</th>
+                    <th>Status</th>
+                    <th>Sent</th>
+                    <th>Replies</th>
+                    <th>Created</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for c in campaigns %}
+                    <tr>
+                        <td>{{ c.campaign_name }}</td>
+
+                        <td>
+                            <span class="badge bg-success">Completed</span>
+                        </td>
+
+                        <td>
+                            {{ c.recipient_set.count }}
+                        </td>
+
+                        <td>
+                            {{ c.messagereply_set.count }}
+                        </td>
+
+                        <td>{{ c.created_at|date:"M d, Y" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-danger">No Campaigns Found</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+
+    </div>
+</div>
+
+{% endblock %}

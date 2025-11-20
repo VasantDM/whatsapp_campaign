@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block content %}
+
+    <div class="container-fluid">
+
+        <nav class="stepper" aria-label="Progress">
+            <ol class="stepper-list">
+                <li class="stepper-item completed" data-step="1">
+                    <div class="step-circle completed-circle">1</div>
+                    <div class="step-label completed-label">Campaign Details</div>
+                </li>
+                <li class="stepper-item active" data-step="2">
+                    <div class="step-circle">2</div>
+                    <div class="step-label">Target Audience</div>
+                </li>
+                <li class="stepper-item" data-step="3">
+                    <div class="step-circle">3</div>
+                    <div class="step-label">Content</div>
+                </li>
+                <li class="stepper-item" data-step="4">
+                    <div class="step-circle">4</div>
+                    <div class="step-label">Schedule</div>
+                </li>
+                <li class="stepper-item" data-step="5">
+                    <div class="step-circle">5</div>
+                    <div class="step-label">Review</div>
+                </li>
+            </ol>
+        </nav>
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="row form-card">
+                <div class="d-flex justify-content-between align-items-center ">
+                    <div class="step-header-text">
+                        <span class="step-bullet"></span>
+                        <span class="text-black">Step 2: Target Audience</span>
+                    </div>
+                    <button type="submit" class="btn text-white logo-backgroundColor">
+                        Save & Continue <i class="fa-solid fa-arrow-right ms-1"></i>
+                    </button>
+                </div>
+
+                <h4 class="fw-bold mb-4">Define Your Audience</h4>
+
+                <div class="col-md-6 mb-4">
+                    <div class="form-card">
+                        <h5 class="fw-bold mb-3">Bulk Upload (CSV)</h5>
+
+                        <div class="upload-box text-center p-4 border rounded">
+                            <i class="fa-solid fa-cloud-arrow-up text-success" style="font-size:40px;"></i>
+                            <p class="mt-3">Upload your CSV file containing phone numbers and data fields</p>
+
+                            <input id="csvInput" type="file" name="csv_file" accept=".csv" class="d-none">
+                            <button type="button" class="btn btn-outline-success mt-2" onclick="document.getElementById('csvInput').click()">Choose File</button>
+
+                            <p id="csvName" class="small text-muted mt-2 d-none"></p>
+
+                            <p class="small text-muted mt-2">CSV must contain a **phone number** column and optional dynamic columns.</p>
+                            <a href="#" class="text-success fw-bold small">⬇ Download Sample File</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 mb-4">
+                    <div class="form-card">
+                        
+                        <h5 class="fw-bold mb-3">Manual Entry (Phone Numbers Only)</h5>
+                        
+                        <div id="manual-numbers">
+                            {% for num in phone_numbers %}
+                            <div class="input-group mb-2" data-manual-row>
+                                <input class="form-control form-control-sm" type="text" name="phone_number[]" value="{{ num }}">
+                                <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('[data-manual-row]').remove()">X</button>
+                            </div>
+                            {% endfor %}
+                            <div class="input-group mb-2" data-manual-row>
+                                <input class="form-control form-control-sm" type="text" name="phone_number[]" placeholder="e.g. 919876543210">
+                                <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('[data-manual-row]').remove()">X</button>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline-success w-100 mt-3" onclick="addManualRow()">+ Add Another Number</button>
+
+
+                        <hr class="mt-4 mb-4">
+
+                        <h5 class="fw-bold mb-3">CSV Data Preview</h5>
+
+                        <div class="table-scroll border rounded" style="max-height:320px; overflow-y:auto;">
+                            <table class="table table-bordered align-middle text-center mb-0">
+                                <thead class="table-light" id="csvHeader">
+                                    </thead>
+                                <tbody id="csvBody">
+                                    <tr><td colspan="100%" class="text-muted small p-4">Upload a CSV file to see a preview of your audience data.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+
+                        <input type="hidden" id="csv-data-json" name="csv_data_json">
+
+                    </div>
+                </div>
+            </div>
+        </form>
+
+    </div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+<script>
+// Function to add a new manual phone number row
+function addManualRow() {
+    let row = `
+        <div class="input-group mb-2" data-manual-row>
+            <input class="form-control form-control-sm" type="text" name="phone_number[]" placeholder="e.g. 919876543210">
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('[data-manual-row]').remove()">X</button>
+        </div>`;
+    document.getElementById("manual-numbers").insertAdjacentHTML("beforeend", row);
+}
+
+// Function to handle CSV file reading and parsing
+document.getElementById('csvInput').addEventListener('change', function(event) {
+    const file = event.target.files[0];
+    const fileNameDisplay = document.getElementById('csvName');
+    const csvHeader = document.getElementById('csvHeader');
+    const csvBody = document.getElementById('csvBody');
+    const csvDataJson = document.getElementById('csv-data-json');
+
+    if (!file) {
+        fileNameDisplay.classList.add("d-none");
+        csvHeader.innerHTML = '';
+        csvBody.innerHTML = '<tr><td colspan="100%" class="text-muted small p-4">Upload a CSV file to see a preview of your audience data.</td></tr>';
+        csvDataJson.value = '';
+        return;
+    }
+
+    fileNameDisplay.textContent = "Selected: " + file.name;
+    fileNameDisplay.classList.remove("d-none");
+    csvHeader.innerHTML = '';
+    csvBody.innerHTML = '<tr><td colspan="100%" class="text-center text-info small p-4">Parsing file...</td></tr>';
+    csvDataJson.value = '';
+
+
+    // Use PapaParse (a powerful, client-side CSV parser)
+    Papa.parse(file, {
+        header: true, // Use the first row as headers (important!)
+        skipEmptyLines: true,
+        complete: function(results) {
+            if (results.data.length === 0) {
+                csvBody.innerHTML = '<tr><td colspan="100%" class="text-center text-danger small p-4">File is empty or could not be parsed.</td></tr>';
+                return;
+            }
+
+            const headers = results.meta.fields;
+            const data = results.data;
+            let headerHtml = '<tr>';
+            let bodyHtml = '';
+            
+            // 1. Generate Table Header
+            headers.forEach(header => {
+                headerHtml += `<th style="position:sticky; top:0; background:#fff; z-index:10;">${header}</th>`;
+            });
+            headerHtml += '</tr>';
+            csvHeader.innerHTML = headerHtml;
+
+            // 2. Generate Table Body (limit to first 10 rows for preview)
+            data.slice(0, 10).forEach(row => {
+                let rowHtml = '<tr>';
+                headers.forEach(header => {
+                    const value = row[header] || '';
+                    rowHtml += `<td>${value.substring(0, 30)}</td>`; // Display first 30 chars
+                });
+                rowHtml += '</tr>';
+                bodyHtml += rowHtml;
+            });
+            
+            if (data.length > 10) {
+                 bodyHtml += `<tr><td colspan="${headers.length}" class="text-center text-muted small p-2">... and ${data.length - 10} more rows.</td></tr>`;
+            }
+
+            csvBody.innerHTML = bodyHtml;
+
+            // 3. Store ALL structured data in the hidden JSON field for Django to save
+            csvDataJson.value = JSON.stringify({
+                headers: headers,
+                data: data
+            });
+            
+            // Ensure audience source is marked as 'csv' if a file is successfully parsed
+            // We can also submit the file directly, and use the presence of the hidden field to determine the source.
+        }
+    });
+});
+
+//----------------- Form submission validation----------------------------
+document.querySelector("form").addEventListener("submit", function (e) {
+
+    let csvData = document.getElementById("csv-data-json").value.trim();
+
+    // Get manual numbers (remove empty rows)
+    let manualNumbers = Array.from(
+        document.querySelectorAll("input[name='phone_number[]']")
+    )
+    .map(i => i.value.trim())
+    .filter(v => v.length > 0);
+
+    // ❌ Case 1: CSV empty AND manual empty
+    if (csvData === "" && manualNumbers.length === 0) {
+        e.preventDefault();
+        Toastify({
+            text: "Please upload a CSV OR enter at least one phone number.",
+            duration: 3500,
+            gravity: "top",
+            position: "right",
+            close: true,
+            backgroundColor: "#ff4d4d"
+        }).showToast();
+        return false;
+    }
+
+    // ❌ Case 2: Manual numbers exist but invalid
+    let invalidManual = manualNumbers.some(num => !/^[0-9]{10,12}$/.test(num));
+
+    if (invalidManual) {
+        e.preventDefault();
+        Toastify({
+            text: "Phone numbers must be 10–12 digits only.",
+            duration: 3500,
+            gravity: "top",
+            position: "right",
+            close: true,
+            backgroundColor: "#ff8800"
+        }).showToast();
+        return false;
+    }
+
+    // ✔ Everything OK → Allow submit
+});
+
+</script>
+<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+
+{% endblock %}

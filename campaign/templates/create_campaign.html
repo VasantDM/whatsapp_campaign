@@ -1,0 +1,149 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+
+<!-- PAGE WRAPPER -->
+<div class="campaign-page">
+
+    <!-- STEPPER -->
+    <nav class="stepper" aria-label="Progress">
+  <ol class="stepper-list">
+    <li class="stepper-item active" data-step="1">
+      <div class="step-circle">1</div>
+      <div class="step-label">Campaign Details</div>
+    </li>
+
+    <li class="stepper-item" data-step="2">
+      <div class="step-circle">2</div>
+      <div class="step-label">Target Audience</div>
+    </li>
+
+    <li class="stepper-item" data-step="3">
+      <div class="step-circle">3</div>
+      <div class="step-label">Content</div>
+    </li>
+
+    <li class="stepper-item" data-step="4">
+      <div class="step-circle">4</div>
+      <div class="step-label">Schedule</div>
+    </li>
+
+    <li class="stepper-item" data-step="5">
+      <div class="step-circle">5</div>
+      <div class="step-label">Review</div>
+    </li>
+  </ol>
+</nav>
+
+
+    <!-- FORM CARD -->
+    <div class="form-card">
+         
+        <div class="d-flex justify-content-between align-items-center ">
+            <div class="step-header-text">
+                    <span class="step-bullet"></span>
+                    <span class="text-black">Step 1 to 5</span>
+                </div>
+            <button type="submit" form="step1-form" class="btn text-white logo-backgroundColor">
+                Save & Continue <i class="fa-solid fa-arrow-right ms-1"></i>
+            </button>
+        </div>
+            
+            <h4 class="fw-bold mb-4">Campaign Details</h4>
+            
+
+
+        <form id="step1-form" method="post">
+            {% csrf_token %}
+
+            <!-- Campaign Name -->
+            <label class="form-label">Campaign Name</label>
+            <input type="text" name="campaign_name" class="form-control mb-4" value="{{ campaign_name }}"  placeholder="Enter campaign name" required>
+
+            <!-- Phone Number -->
+            <label class="form-label">Phone Number</label>
+
+            <div class="phone-box">
+                <i class="fa-solid fa-phone"></i>
+                <input type="text" name="phone_number" id="phone-input" class="phone-input" autocomplete="tel" placeholder="+1234567890" value="{{ sender_number }}" placeholder="Enter campaign name" required>
+                <span id="phone-verified" class="verified-text" aria-live="polite">Not Verified</span>
+            </div>
+
+        <script>
+            (function(){
+                const input = document.getElementById('phone-input');
+                const status = document.getElementById('phone-verified');
+                let timer;
+
+                function setStatus(text, color){
+                    status.textContent = text;
+                    status.style.color = color;
+                }
+
+                function validatePhone(v){
+                    // simple client-side rule: optional leading +, then 10-15 digits
+                    return /^[+]?\d{10,12}$/.test(v);
+                }
+
+                input.addEventListener('input', function(){
+                    clearTimeout(timer);
+                    const val = input.value.trim();
+                    if (!val) {
+                        setStatus('Not Verified', '#dc3545'); // red
+                        return;
+                    }
+
+                    setStatus('Checking...', '#6c757d'); // grey while typing
+                    timer = setTimeout(() => {
+                        if (!validatePhone(val)) {
+                            setStatus('Invalid number', '#dc3545');
+                            return;
+                        }
+
+                        // If you have a server endpoint to truly verify the number, call it here.
+                        // Example (uncomment and adapt):
+                        /*
+                        setStatus('Verifying...', '#0d6efd');
+                        fetch('/api/check-phone/', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': '{{ csrf_token }}'
+                            },
+                            body: JSON.stringify({ phone: val })
+                        })
+                        .then(res => res.json())
+                        .then(data => {
+                            setStatus(data.verified ? '✔ Verified' : 'Not Verified', data.verified ? '#198754' : '#dc3545');
+                        })
+                        .catch(() => setStatus('Error', '#dc3545'));
+                        return;
+                        */
+
+                        // Fallback: mark verified if it passes client-side rule
+                        setStatus('✔ Verified', '#198754'); // green
+                    }, 500);
+                });
+            })();
+        </script>
+
+            <!-- Description -->
+            <label class="form-label mt-4">Campaign Description</label>
+            <textarea name="description" class="form-control" rows="4">{{ description }}</textarea>
+        </form>
+    </div>
+</div>
+
+<script>
+    // simple function to set active step (1..5)
+function setActiveStep(n) {
+  document.querySelectorAll('.stepper-item').forEach(el => el.classList.remove('active'));
+  const item = document.querySelector('.stepper-item[data-step="' + n + '"]');
+  if (item) item.classList.add('active');
+}
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,1028 @@
+body {
+    background: #f7f9fc;
+    font-family: 'Poppins',sans-serif !important;
+}
+.logo-color {
+    color: #f2167a;  
+}
+.logo-backgroundColor {
+    background-color: #f2167a;
+}
+
+.logo-backgroundColor:hover {
+    color: #000 !important;
+    border: #000;
+}
+
+
+a{
+    text-decoration: none;
+    color: inherit;
+}
+
+/* HEADER */
+.header {
+    height: 65px;
+    background: white;
+    position: fixed;
+    top: 0;
+    width: 100%;
+    z-index: 1000;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* SIDEBAR */
+.sidebar {
+    position: fixed;
+    top: 65px;
+    left: 0;
+    width: 210px;
+    height: calc(100vh - 65px);
+    background: white;
+    border-right: 1px solid #e5e7eb;
+
+    transition: all .3s;
+    overflow: hidden;
+}
+
+.sidebar.collapsed {
+    width: 80px;
+}
+
+/* SIDEBAR LINKS */
+.sidebar ul li a {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 14px 20px;
+
+    color: #111;
+    text-decoration: none;
+    font-weight: 500;
+
+    transition: .2s;
+}
+
+.sidebar ul li a:hover {
+    background: #eef4ff;
+}
+
+.sidebar.collapsed a span {
+    opacity: 0;
+    visibility: hidden;
+    width: 0px;
+}
+
+/* CONTENT */
+.content {
+    margin-top: 80px;
+    margin-left: 210px;
+    transition: .3s;
+}
+
+.content.expanded {
+    margin-left: 80px;
+}
+
+.dash-card {
+    background: #fff;
+    padding: 20px;
+    border-radius: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: .2s;
+    border: 1px solid #eee;
+}
+
+.dash-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+}
+
+.card-title {
+    font-size: 14px;
+    color: #6c757d;
+    margin-bottom: 3px;
+}
+
+.dash-card h3 {
+    font-size: 26px;
+    margin: 0;
+    font-weight: 700;
+}
+
+.card-icon {
+    font-size: 30px;
+    color: #f2167a;
+    opacity: .8;
+    margin-left: 15px;
+}
+
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+    .sidebar {
+        left: -260px;
+    }
+
+    .sidebar.mobile-open {
+        left: 0;
+    }
+
+    .content {
+        margin-left: 0;
+    }
+}
+
+/* ADDED STYLES FOR CAMPAIGN LIST UI (image_f8d5c2.png) */
+
+/* TOP BAR (Search, Filter, Button) */
+.campaign-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    gap: 15px;
+}
+
+.search-filter-group {
+    display: flex;
+    gap: 15px;
+}
+
+.search-filter-group .form-control,
+.search-filter-group .form-select {
+    border-radius: 8px;
+    height: 44px;
+    font-size: 15px;
+    box-shadow: none;
+    transition: border-color 0.2s;
+    border: 1px solid #e9ecef;
+}
+.search-filter-group .form-control:focus,
+.search-filter-group .form-select:focus {
+    border-color: #1fc16d; /* Green focus highlight */
+}
+
+/* TABLE STYLING */
+.campaign-table-card {
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+.campaign-table-card .card-body {
+    padding: 0;
+}
+
+.campaign-table-card .table {
+    margin-bottom: 0;
+}
+.campaign-table-card th {
+    font-size: 13px;
+    color: #6c757d;
+    font-weight: 500;
+    text-transform: uppercase;
+    border-bottom: 1px solid #e9ecef;
+    padding: 15px 18px;
+    vertical-align: middle;
+}
+.campaign-table-card td {
+    padding: 18px;
+    vertical-align: middle;
+    border-color: #f7f9fc; /* Lighter border for separation */
+    font-size: 15px;
+}
+/* Ensure the last row does not have a bottom border inside the table */
+.campaign-table-card tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Campaign Column */
+.campaign-info strong {
+    font-weight: 600;
+    color: #343a40;
+}
+.campaign-info span {
+    display: block;
+    font-size: 13px;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
+/* STATUS BADGES */
+.badge-status {
+    color: #343a40;
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 12px;
+    width: fit-content; /* Important to keep badge size minimal */
+}
+.badge-status::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 6px;
+    display: inline-block;
+}
+
+/* Status Specific Colors */
+.badge-running {
+    color: #1fc16d; /* Green */
+    background-color: #e6f7ef;
+}
+.badge-running::before {
+    background-color: #1fc16d;
+}
+
+.badge-scheduled {
+    color: #ffc107; /* Yellow */
+    background-color: #fff9e6;
+}
+.badge-scheduled::before {
+    background-color: #ffc107;
+}
+
+.badge-completed {
+    color: #0d6efd; /* Blue */
+    background-color: #e6f0ff;
+}
+.badge-completed::before {
+    background-color: #0d6efd;
+}
+
+.badge-paused {
+    color: #dc3545; /* Red */
+    background-color: #fcebeb;
+}
+.badge-paused::before {
+    background-color: #dc3545;
+}
+
+/* PROGRESS BARS */
+.progress-bar-small {
+    height: 6px;
+    border-radius: 3px;
+    width: 100%;
+    background-color: #e9ecef; /* Light gray track */
+    overflow: hidden;
+}
+.progress-bar-segment {
+    height: 100%;
+    float: left;
+}
+
+/* Custom Colors for Metrics */
+.bg-sent {
+    background-color: #1fc16d; /* Green */
+}
+.bg-delivered {
+    background-color: #0d6efd; /* Blue */
+}
+.bg-reply {
+    background-color: #ffc107; /* Orange/Yellow */
+}
+
+/* Pagination */
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    border-top: 1px solid #e9ecef;
+}
+
+.pagination-info {
+    font-size: 14px;
+    color: #6c757d;
+}
+
+.pagination-group .page-link {
+    border: none;
+    border-radius: 8px;
+    margin: 0 2px;
+    color: #6c757d;
+    font-weight: 500;
+    transition: background-color 0.2s, color 0.2s;
+    height: 32px;
+    width: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.pagination-group .page-link:hover {
+    background-color: #f0f2f5;
+    color: #343a40;
+}
+
+.pagination-group .page-item.active .page-link {
+    background-color: #1fc16d; /* Green active background */
+    color: white;
+    border-color: #1fc16d;
+}
+
+/* campaign create css */
+/* STEP - horizontal connected stepper */
+.stepper {
+  width: 100%;
+  padding: 18px 0 28px;
+}
+.stepper-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+}
+
+/* long horizontal connector line behind the steps */
+.stepper-list::before {
+  content: "";
+  position: absolute;
+  left: 44px; /* aligns under first circle center */
+  right: 44px; /* aligns under last circle center */
+  top: 18px;   /* vertical center line */
+  height: 4px;
+  background: #eef2f3;
+  border-radius: 2px;
+  z-index: 0;
+}
+
+/* each step */
+.stepper-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  width: 100%;
+  z-index: 2; /* above connector line */
+  min-width: 70px;
+}
+
+/* circle */
+.step-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #94a3b8;
+  font-weight: 700;
+  border: 2px solid #eef2f3;
+  box-shadow: 0 2px 6px rgba(12, 38, 63, 0.04);
+}
+
+/* label text under each circle */
+.step-label {
+  font-size: 13px;
+  color: #6b7280;
+  white-space: nowrap;
+  margin-top: 4px;
+}
+
+/* active step styling */
+.stepper-item.active .step-circle {
+  background: var(--green, #1fc16d); /* green */
+  color: #ffffff;
+  border-color: var(--green, #1fc16d);
+}
+
+.stepper-item.active .step-label {
+  color: var(--green, #1fc16d);
+  font-weight: 600;
+}
+
+/* make the portion of the connector before the active step green */
+.stepper-list .stepper-item.active ~ .stepper-item .step-circle {
+  /* nothing — we style via pseudo elements below */
+}
+
+/* Draw green progress segments upto active step using pseudo elements on items */
+.stepper-item::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  height: 4px;
+  background: transparent;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* create a green overlay from start to active step using the :before on the active item */
+.stepper-item.active::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: 44px; /* start from first center */
+  right: calc(100% - 44px); /* end at this active element center */
+  height: 4px;
+  background: var(--green, #1fc16d);
+  border-radius: 2px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Responsive: stack slightly when very narrow */
+@media (max-width: 640px) {
+  .stepper-list {
+    gap: 8px;
+  }
+  .step-label { font-size: 12px; }
+  .step-circle { width: 32px; height: 32px; }
+  .stepper-list::before { left: 36px; right: 36px; top: 16px; height: 3px; }
+  .stepper-item::before, .stepper-item.active::before { top: 16px; height: 3px; }
+}
+
+
+/* CARD */
+.form-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+}
+
+/* STEP TEXT */
+.step-count {
+    font-size: 14px;
+    opacity: 0.6;
+}
+
+/* PHONE BOX */
+.phone-box {
+    background: #fafafa;
+    border: 1px solid #ddd;
+    padding: 12px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.phone-input {
+    border: none;
+    background: none;
+    flex: 1;
+}
+
+.verified-text {
+    color: #28c76f;
+    font-weight: 600;
+}
+
+/* MOBILE */
+@media(max-width: 768px) {
+    .stepper {
+        gap: 15px;
+        font-size: 12px;
+        overflow-x: auto;
+        padding-bottom: 10px;
+    }
+
+    .form-card {
+        padding: 18px;
+    }
+}
+
+/* completed step */
+.completed .step-circle {
+    background: #1fc16d !important;
+    color: white !important;
+    border-color: #1fc16d !important;
+}
+.completed-label {
+    color: #1fc16d !important;
+    font-weight: 600;
+}
+/* upload box */
+.upload-box {
+    border: 2px dashed #b4e4c1 !important;
+}
+
+/* Add this new CSS block to your existing style.css */
+
+.step-header-text {
+    font-size: 14px; /* Matches the size in the image */
+    color: var(--green, #000); /* Use the same green as the active stepper/stepper completion */
+    display: flex; /* To align the bullet and text */
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px; /* Separates it from the main H4 title below */
+    font-weight: 600;
+}
+
+.step-bullet {
+    width: 8px;
+    height: 8px;
+    background-color: var(--green, #f2167a);
+    border-radius: 50%;
+    display: block;
+}
+
+/* --- Message and Follow-Up Card Styles --- */
+.message-card {
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+    margin-bottom: 30px;
+}
+
+.message-textarea {
+    min-height: 120px;
+    resize: none;
+    font-size: 14px;
+    border-radius: 8px;
+    padding: 10px;
+}
+
+.message-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 10px;
+    border-top: 1px solid #eee;
+}
+
+.message-tools a {
+    color: #6c757d;
+    font-size: 14px;
+    margin-right: 15px;
+}
+
+/* --- Smart Question Styles --- */
+.smart-question-box {
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.smart-question-box:hover {
+    background-color: #f8f9fa;
+}
+
+
+/* Specific styles for the schedule section */
+.schedule-config-card {
+    background-color: #fff;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+}
+
+.schedule-config-card .form-label {
+    font-weight: 500;
+    color: #495057;
+    margin-bottom: 8px;
+}
+
+.schedule-config-card .form-control,
+.schedule-config-card .form-select {
+    border-radius: 8px;
+    font-size: 14px;
+    height: 42px;
+}
+
+.schedule-config-card .input-group-text {
+    background-color: #e9ecef;
+    border: 1px solid #ced4da;
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+}
+
+/* Styles for the message preview cards on the right */
+.message-preview-card {
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+    margin-bottom: 20px; /* Space between message cards */
+    position: relative;
+    border: 1px solid #eee; /* Light border for definition */
+}
+
+.message-preview-card .message-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.message-preview-card .message-header h6 {
+    font-weight: 600;
+    margin-bottom: 0;
+}
+
+.message-preview-card .message-header .date {
+    font-size: 12px;
+    color: #6c757d;
+}
+
+.message-preview-card .message-content {
+    font-size: 14px;
+    color: #343a40;
+    line-height: 1.5;
+    margin-bottom: 15px;
+    border: 1px solid #a4a4a282;
+    border-radius: 10px;
+    padding: 7px;
+}
+
+.message-preview-card .edit-icon {
+    color: #6c757d;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* Follow-up specific styles */
+.follow-up-meta {
+    font-size: 13px;
+    color: #6c757d;
+    margin-top: 10px;
+}
+.follow-up-meta .highlight-green {
+    color: #1fc16d; /* Your primary green */
+    font-weight: 600;
+}
+
+
+/* Add Another Follow-up button */
+.add-follow-up-btn {
+    border: 2px dashed #1fc16d; /* Green dashed border */
+    color: #1fc16d; /* Green text */
+    background-color: transparent;
+    border-radius: 10px;
+    padding: 15px 20px;
+    width: 100%;
+    font-weight: 600;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.add-follow-up-btn:hover {
+    background-color: rgba(31, 193, 109, 0.05); /* Light green background on hover */
+    color: #1fc16d;
+}
+.btn:hover{
+    color: black;
+}
+
+/* --- Step 5: Review & Launch Styles --- */
+
+/* Review Summary Cards */
+.review-summary-card {
+    background-color: #fff;
+    padding: 25px;
+    border: 1px solid #e8e3e3;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+    margin-bottom: 20px;
+}
+
+/* Review Headers */
+.review-summary-card h5 {
+    font-size: 16px;
+    color: #94a3b8; /* Muted gray header color */
+    font-weight: 500;
+    margin-bottom: 15px;
+}
+
+/* Summary Grid Layout */
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr); /* Three columns for Campaign Start/Pacing/Sending Window */
+    gap: 30px;
+}
+
+/* Summary Blocks (Details, Audience, Schedule) */
+/* .summary-block {
+    margin-bottom: 25px;
+} */
+.summary-block .block-title {
+    font-weight: 500;
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+.summary-block .block-value {
+    font-weight: 600;
+    font-size: 16px;
+    color: #343a40;
+}
+
+/* Main Campaign Details Section */
+.campaign-details-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    /* padding-bottom: 20px; */
+    /* border-bottom: 1px solid #eee; */
+    margin-bottom: 20px;
+}
+.campaign-details-section h4 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #343a40;
+}
+.audience-metrics .edit-icon {
+    font-size: 16px;
+    color: #1fc16d;
+}
+.campaign-details-section .created-date {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-top: 5px;
+}
+
+/* Audience/Total Leads */
+.audience-metrics {
+    text-align: right;
+}
+.audience-metrics h3 {
+    font-size: 32px;
+    font-weight: 700;
+    color: #1fc16d;
+    background-color: #e9fbf0;
+    /* display: inline-flex; */
+    align-items: center;
+    gap: 353px;
+    padding: 10px 15px 10px 15px;
+    border-radius: 10px;
+}
+.audience-metrics .fa-users {
+    color: #1fc16d;
+    font-size: 30px;
+    opacity: 0.8;
+}
+
+/* Tags Styling */
+.tag-badge {
+    display: inline-block;
+    background-color: #f0f2f5;
+    color: #6c757d;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    margin-right: 8px;
+    margin-bottom: 8px;
+}
+
+/* Campaign Schedule Section */
+.schedule-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    text-align: center;
+}
+.schedule-summary-grid .block-value {
+    font-size: 18px;
+    color: #1fc16d;
+}
+
+/* Message Review Cards */
+.message-review-card {
+    padding: 18px;
+    border-radius: 12px;
+    margin-bottom: 15px;
+    position: relative;
+    border: 1px solid #eee;
+}
+.message-review-card.initial {
+    background-color: #e6f7ef; /* Light green background */
+    border-left: 5px solid #1fc16d;
+}
+.message-review-card.follow-up {
+    background-color: #fff9e6; /* Light orange background */
+    border-left: 5px solid #ffc107;
+}
+.message-review-card .card-icon {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    font-size: 18px;
+}
+
+.message-review-card .card-content {
+    margin-left: 35px; /* Space for the icon */
+}
+
+.message-review-card .card-content h6 {
+    font-weight: 600;
+    color: #343a40;
+    margin-bottom: 5px;
+}
+.message-review-card .card-content .message-text {
+    font-size: 14px;
+    color: #495057;
+    line-height: 1.5;
+}
+
+/* Follow-up meta inside message card */
+.message-review-card .meta-text {
+    font-size: 13px;
+    color: #6c757d;
+    margin-top: 10px;
+}
+.message-review-card .meta-text .highlight {
+    font-weight: 600;
+    color: #343a40;
+}
+
+/* Policy Confirmation & Launch Button */
+.launch-section {
+    padding: 20px 0;
+}
+.launch-section .form-check-label {
+    font-weight: 500;
+    color: #343a40;
+    font-size: 15px;
+    margin-left: 5px;
+}
+.launch-button {
+    width: 100%;
+    padding: 12px;
+    font-size: 18px;
+    font-weight: 600;
+    margin-top: 15px;
+}
+
+.flex-container{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    
+}
+
+
+/*---------- eidt inital and follow up ---- Popup Styles */
+.edit-popup {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.popup-content {
+    background: white;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.popup-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.popup-header h5 {
+    margin: 0;
+    font-weight: 600;
+}
+
+.close-btn {
+    font-size: 24px;
+    cursor: pointer;
+    color: #6c757d;
+    line-height: 1;
+}
+
+.close-btn:hover {
+    color: #495057;
+}
+
+.popup-body {
+    padding: 24px;
+}
+
+.message-textarea {
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    resize: vertical;
+    min-height: 120px;
+}
+
+.message-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.message-tools a {
+    color: #6c757d;
+    text-decoration: none;
+    font-size: 14px;
+    margin-right: 20px;
+}
+
+.message-tools a:hover {
+    color: #495057;
+}
+
+.message-formatting i {
+    cursor: pointer;
+}
+
+/* Message Preview Styles - ORIGINAL STYLING */
+.message-preview-card {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.message-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.message-header h6 {
+    margin: 0;
+    font-weight: 600;
+    color: #2c3e50;
+}
+
+.date {
+    color: #6c757d;
+    font-size: 14px;
+}
+
+.edit-icon {
+    color: #6c757d;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 6px;
+}
+
+.edit-icon:hover {
+    background: #f8f9fa;
+    color: #495057;
+}
+
+.message-content {
+    color: #495057;
+    line-height: 1.5;
+    margin-bottom: 12px;
+}
+
+.follow-up-meta {
+    font-size: 14px;
+    color: #6c757d;
+}
+
+.highlight-green {
+    background-color: #e8fbf0;
+    color: #28a745;
+    font-weight: 500;
+    padding: 7px 14px 7px;
+    border-radius: 55px;
+}
+
+.add-follow-up-btn {
+    width: 100%;
+    border: 2px dashed #dee2e6;
+    background: #f8f9fa;
+    color: #6c757d;
+    padding: 12px;
+    border-radius: 8px;
+    margin-top: 8px;
+    text-decoration: none;
+    display: block;
+    text-align: center;
+}
+
+.add-follow-up-btn:hover {
+    background: #e9ecef;
+    color: #495057;
+    text-decoration: none;
+}

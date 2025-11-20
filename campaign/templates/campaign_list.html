@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="fw-bold mb-4">WhatsApp Campaigns</h2>
+
+<div class="campaign-controls">
+    <div class="search-filter-group">
+        <input type="text" class="form-control" placeholder="Search campaigns...">
+        <select class="form-select w-auto">
+            <option selected>Statuses</option>
+            <option>Running</option>
+            <option>Scheduled</option>
+            <option>Completed</option>
+            <option>Paused</option>
+        </select>
+    </div>
+    
+    <a href="/create_campaign/" class="btn btn-success text-white">
+        <i class="fa-solid fa-plus me-2"></i> New Campaign
+    </a>
+</div>
+
+<div class="card campaign-table-card">
+    <div class="card-body p-0">
+
+        <table class="table table-borderless align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Campaign</th>
+                    <th>Status</th>
+                    <th>Sent</th>
+                    <th>Delivered</th>
+                    <th>Reply</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+<tbody>
+{% for c in campaigns %}
+
+{% with sent_count=c.recipient_set.count delivered_count=c.delivered_count reply_count=c.messagereply_set.count status_class=c.status|default:'Completed'|lower %}
+
+<tr>
+    <td>
+        <div class="campaign-info">
+            <strong>{{ c.campaign_name }}</strong>
+            <span>{{ c.created_at|date:"M d, Y" }}</span>
+        </div>
+    </td>
+
+    <td>
+        <span class="badge badge-status badge-{{ status_class }}">
+            {{ c.status|default:"Completed" }}
+        </span>
+    </td>
+
+    <td>
+        <span class="d-block mb-1 fw-bold">{{ sent_count }}</span>
+        <div class="progress-bar-small">
+            <div class="progress-bar-segment bg-sent" style="width:100%;"></div>
+        </div>
+    </td>
+
+    <td>
+        <span class="d-block mb-1 fw-bold">{{ delivered_count }}</span>
+        <div class="progress-bar-small">
+            <div class="progress-bar-segment bg-delivered" style="width:90%;"></div>
+        </div>
+    </td>
+
+    <td>
+        <span class="d-block mb-1 fw-bold">{{ reply_count }}</span>
+        <div class="progress-bar-small">
+            <div class="progress-bar-segment bg-reply" style="width:25%;"></div>
+        </div>
+    </td>
+
+    <td>
+        <button class="btn btn-sm btn-link text-muted" type="button" data-bs-toggle="dropdown">
+            <i class="fa-solid fa-ellipsis-v"></i>
+        </button>
+    </td>
+</tr>
+
+{% endwith %}
+
+{% empty %}
+<tr>
+    <td colspan="6" class="text-center text-muted py-5">
+        <i class="fa-solid fa-bullhorn fa-2x d-block mb-3"></i>
+        No Campaigns Found. Click 'New Campaign' to get started!
+    </td>
+</tr>
+{% endfor %}
+</tbody>
+
+        </table>
+
+        <div class="pagination-container">
+            <div class="pagination-info">
+                Showing 1 to 4 of 12 campaigns
+            </div>
+            
+            <nav class="pagination-group">
+                <ul class="pagination pagination-sm m-0">
+                    <li class="page-item"><a class="page-link" href="#">Previous</a></li>
+                    <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                    <li class="page-item"><a class="page-link" href="#">2</a></li>
+                    <li class="page-item"><a class="page-link" href="#">3</a></li>
+                    <li class="page-item"><a class="page-link" href="#">Next</a></li>
+                </ul>
+            </nav>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

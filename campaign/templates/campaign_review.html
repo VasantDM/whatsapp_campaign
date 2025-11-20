@@ -1,0 +1,414 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container-fluid">
+
+    <nav class="stepper" aria-label="Progress">
+        <ol class="stepper-list">
+
+            <li class="stepper-item completed" data-step="1">
+                <div class="step-circle">1</div>
+                <div class="step-label">Campaign Details</div>
+            </li>
+
+            <li class="stepper-item completed" data-step="2">
+                <div class="step-circle">2</div>
+                <div class="step-label">Target Audience</div>
+            </li>
+
+            <li class="stepper-item completed" data-step="3">
+                <div class="step-circle">3</div>
+                <div class="step-label">Message</div>
+            </li>
+
+            <li class="stepper-item completed" data-step="4">
+                <div class="step-circle">4</div>
+                <div class="step-label">Schedule</div>
+            </li>
+
+            <li class="stepper-item active" data-step="5">
+                <div class="step-circle">5</div>
+                <div class="step-label">Review</div>
+            </li>
+
+        </ol>
+    </nav>
+
+    <div class="form-card">
+        <div class="d-flex justify-content-between align-items-center ">
+            <div class="step-header-text">
+                <span class="step-bullet"></span>
+                <span class="text-black">Step 5 to 5</span>
+            </div>
+           
+        </div>
+
+        <form id="step5-form" method="post">
+            {% csrf_token %}
+
+        <h5  class="fw-bold mb-4">Review & Launch</h5>
+        <div class="review-summary-card">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="campaign-details-section">
+                        <div>
+                            <span>Campaign Details</span>
+                            <h4>{{ step1.campaign_name|default:"Untitled Campaign" }}</h4>
+                        </div>
+                        <span class="created-date">Created on June 15, 2024</span>
+                    </div>
+                    
+                    
+                    <div class="row">
+                        <div class="col-6 summary-block">
+                            <p class="block-title">Sender Number</p>
+                            <p class="block-value">{{ step1.sender_number|default:"-" }}</p>
+                            <p class="block-title">Tags</p>
+                            <span class="tag-badge">Hotel Management</span>
+                            <span class="tag-badge">Travel Agents</span>
+                            <span class="tag-badge">App Development</span>
+                        </div>
+
+                <div class="col-6 summary-block">
+                    <div class="audience-metrics mb-4">
+                        <div class="d-flex justify-content-between mb-3">
+                        <p class="block-title">Audience</p>
+                        <a href="#" class="edit-icon"><i class="fa-solid fa fa-edit"></i></a>
+                        </div>
+                        <div class="audience-metrics">
+                            <h3>
+                                    <p class="block-title" style="text-align: left;">Total Leads</p>
+                                     <span class="d-flex justify-content-between">{{ step2.phone_numbers|length }}
+                                    <i class="fa-solid fa-users"></i></span>
+                                </h3>
+                            <p class="block-title mt-3">Source: <span class="block-value">{{ step2.audience_source|default:"-" }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    
+
+    
+
+    <div class="review-summary-card">
+        <div class="schedule-summary-grid">
+            <div class="summary-block">
+                <p class="block-title">Campaign Start</p>
+                <p class="block-value">
+                    {% if step4.start_date or step4.start_time %}
+                        {{ step4.start_date|default:"" }} {{ step4.start_time|default:"" }}
+                    {% else %}
+                        Not scheduled
+                    {% endif %}
+                </p>
+            </div>
+            <div class="summary-block">
+                <p class="block-title">Pacing</p>
+                <p class="block-value">
+                    {% if step4.messages_per_day %}
+                        {{ step4.messages_per_day }} msg/day
+                    {% else %}
+                        Not set
+                    {% endif %}
+                </p>
+            </div>
+            <div class="summary-block">
+                <p class="block-title">Sending Window</p>
+                <p class="block-value">
+                    {% if step4.sending_between %}
+                        {{ step4.sending_between }}
+                    {% else %}
+                        Not set
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        <h5 class="mb-4">Messages</h5>
+        
+        <div class="message-review-card initial">
+    <div class="card-icon text-success">
+        <i class="fa-solid fa-paper-plane"></i>
+    </div>
+    <div class="card-content">
+        <div class="d-flex justify-content-between align-items-center">
+            <h6>Initial Message</h6>
+            <i class="fa fa-edit edit-icon" onclick="openEditPopup('initial')"></i>
+        </div>
+
+        <p id="initial-message-preview" class="message-text">
+            {{ step3.initial_message|default:"(no initial message)" }}
+        </p>
+    </div>
+</div>
+
+     <!-- Follow-Up Messages -->
+            {% if step3.followups %}
+                {% for f in step3.followups %}
+                    <div class="message-review-card mt-3">
+
+                        <div class="d-flex align-items-start">
+                            <i class="fa-solid fa-clock text-warning me-2 mt-1"></i>
+
+                            <div>
+                                <h6 class="mb-1">Follow-Up {{ forloop.counter }}</h6>
+
+                                <p class="text-muted mb-1">
+                                    {{ f.message }}
+                                </p>
+
+                                <p class="small text-secondary mb-0">
+                                    <strong>Condition:</strong> {{ f.condition }} <br>
+                                    <strong>Send After:</strong> {{ f.send_after }}
+                                </p>
+                            </div>
+                        </div>
+
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted">No follow-up messages added.</p>
+            {% endif %}
+
+        </div>
+    </div>
+
+
+
+    </div>
+
+    <div class="launch-section">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" value="" id="policyCheck" checked>
+            <label class="form-check-label text-success" for="policyCheck">
+                I confirm that I’m complying with WhatsApp policies and have proper consent from all recipients.
+            </label>
+        </div>
+
+        <button type="submit" class="btn btn-success launch-button">
+            <i class="fa-solid fa-rocket me-2"></i> Launch Campaign
+        </button>
+    </div>
+
+        </form>
+
+</div>
+
+
+<!-- Edit Popup for Initial Message -->
+<div id="edit-initial-popup" class="edit-popup" style="display: none;">
+    <div class="popup-content">
+        <div class="popup-header">
+            <h5>Edit Initial Message</h5>
+            <span class="close-btn" onclick="closeEditPopup('initial')">&times;</span>
+        </div>
+        <div class="popup-body">
+            <form id="edit-initial-form">
+                {% csrf_token %}
+                <textarea class="form-control message-textarea mb-3" id="edit-initial-textarea" name="initial_message" rows="4">{{ initial_message }}</textarea>
+                
+                <div class="message-footer mb-4">
+                    <div class="message-tools">
+                        <a href="#"><i class="fa-solid fa-paperclip me-1"></i> Attach Media</a>
+                        <a href="#"><i class="fa-solid fa-tag me-1"></i> Add Variables</a>
+                        <a href="#"><i class="fa-solid fa-file-lines me-1"></i> Templates</a>
+                    </div>
+                    <div class="message-formatting">
+                        <i class="fa-solid fa-bold text-muted me-2" title="Bold"></i>
+                        <i class="fa-solid fa-italic text-muted" title="Italic"></i>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-end gap-2">
+                      <button type="button" class="btn" onclick="closeEditPopup('initial')">Cancel</button>
+                    <button type="submit" class="btn text-white logo-backgroundColor">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Popup for Follow-up Messages -->
+<div id="edit-followup-popup" class="edit-popup" style="display: none;">
+    <div class="popup-content">
+        <div class="popup-header">
+            <h5>Edit Follow-up Message</h5>
+            <span class="close-btn" onclick="closeEditPopup('followup')">&times;</span>
+        </div>
+        <div class="popup-body">
+            <form id="edit-followup-form">
+                {% csrf_token %}
+                <input type="hidden" id="edit-followup-index" name="followup_index">
+                
+                <textarea class="form-control message-textarea mb-3" id="edit-followup-textarea" name="followup_message" rows="4"></textarea>
+                
+                <div class="message-footer mb-4">
+                    <div class="message-tools">
+                        <a href="#"><i class="fa-solid fa-paperclip me-1"></i> Attach Media</a>
+                        <a href="#"><i class="fa-solid fa-tag me-1"></i> Add Variables</a>
+                        <a href="#"><i class="fa-solid fa-file-lines me-1"></i> Templates</a>
+                    </div>
+                   
+                </div>
+                
+                <!-- Condition and Send After -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">Choose condition if</label>
+                        <select class="form-select form-select-sm" id="edit-followup-condition" name="condition">
+                            <option value="No Reply">No Reply</option>
+                            <option value="Read">Read</option>
+                            <option value="Clicked Link">Clicked Link</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">Send After</label>
+                        <select class="form-select form-select-sm" id="edit-followup-send-after" name="send_after">
+                            <option value="3 Days">3 Days</option>
+                            <option value="1 Day">1 Day</option>
+                            <option value="1 Week">1 Week</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-end gap-2">
+                     <button type="button" class="btn" onclick="closeEditPopup('followup')">Cancel</button>
+                    <button type="submit" class="btn text-white logo-backgroundColor">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<script>
+let currentFollowupIndex = null;
+
+function openEditPopup(type, index = null) {
+    if (type === 'initial') {
+        // Set current initial message in textarea
+        document.getElementById('edit-initial-textarea').value = document.getElementById('initial-message-preview').innerText;
+        document.getElementById('edit-initial-popup').style.display = 'flex';
+    } else if (type === 'followup') {
+        currentFollowupIndex = index;
+        document.getElementById('edit-followup-index').value = index;
+        
+        // Get the followup data from the preview
+        const previewElement = document.querySelector(`.followup-preview[data-index="${index}"]`);
+        if (previewElement) {
+            document.getElementById('edit-followup-textarea').value = previewElement.innerText;
+            
+            // Get condition and send-after from meta
+            const metaElement = previewElement.nextElementSibling;
+            if (metaElement) {
+                const sendAfterMatch = metaElement.innerHTML.match(/Send After: <span[^>]*>([^<]*)<\/span>/);
+                const conditionMatch = metaElement.innerHTML.match(/If: <span[^>]*>([^<]*)<\/span>/);
+                
+                if (sendAfterMatch) document.getElementById('edit-followup-send-after').value = sendAfterMatch[1];
+                if (conditionMatch) document.getElementById('edit-followup-condition').value = conditionMatch[1];
+            }
+        }
+        document.getElementById('edit-followup-popup').style.display = 'flex';
+    }
+}
+
+function closeEditPopup(type) {
+    if (type === 'initial') {
+        document.getElementById('edit-initial-popup').style.display = 'none';
+    } else if (type === 'followup') {
+        document.getElementById('edit-followup-popup').style.display = 'none';
+        currentFollowupIndex = null;
+    }
+}
+
+// Handle form submissions
+document.getElementById('edit-initial-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    
+    fetch(window.location.href, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('initial-message-preview').innerText = data.initial_message;
+            closeEditPopup('initial');
+        }
+    })
+    .catch(error => console.error('Error:', error));
+});
+
+document.getElementById('edit-followup-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    
+    fetch(window.location.href, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update the preview
+            const previewElement = document.querySelector(`.followup-preview[data-index="${currentFollowupIndex}"]`);
+            if (previewElement) {
+                previewElement.innerText = data.followup_message;
+                const metaElement = previewElement.nextElementSibling;
+                if (metaElement) {
+                    metaElement.innerHTML = `Send After: <span class="highlight-green">${data.send_after}</span> If: <span class="highlight-green">${data.condition}</span>`;
+                }
+            }
+            closeEditPopup('followup');
+        }
+    })
+    .catch(error => console.error('Error:', error));
+});
+
+// Close popup when clicking outside
+document.addEventListener('click', function(event) {
+    const initialPopup = document.getElementById('edit-initial-popup');
+    const followupPopup = document.getElementById('edit-followup-popup');
+    
+    if (initialPopup.style.display === 'flex' && event.target === initialPopup) {
+        closeEditPopup('initial');
+    }
+    if (followupPopup.style.display === 'flex' && event.target === followupPopup) {
+        closeEditPopup('followup');
+    }
+});
+
+// Calendar picker functionality
+document.addEventListener('DOMContentLoaded', function () {
+    var input = document.getElementById('startDate');
+    if (!input) return;
+    var icon = input.parentElement.querySelector('.date-icon');
+
+    function openPicker() {
+        if (typeof input.showPicker === 'function') {
+            input.showPicker();
+        } else {
+            input.focus();
+        }
+    }
+
+    icon.addEventListener('click', openPicker);
+    icon.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openPicker();
+        }
+    });
+});
+</script>
+
+{% endblock %}
