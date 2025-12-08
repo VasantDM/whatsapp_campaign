@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WhatsApp Test</title>
+</head>
+<body>
+
+<h2>Send WhatsApp Test Message</h2>
+
+<form method="POST">
+    {% csrf_token %}
+
+    <label>Recipient Number (Example: 918884099590)</label><br>
+    <input type="text" name="number" required><br><br>
+
+    <label>Message</label><br>
+    <textarea name="message" rows="4" required>Hello! Test message.</textarea><br><br>
+
+    <button type="submit">Send Message</button>
+</form>
+
+{% if response %}
+    <h3>API Response:</h3>
+    <pre>{{ response }}</pre>
+{% endif %}
+
+</body>
+</html>

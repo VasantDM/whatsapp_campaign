@@ -3,10 +3,11 @@ body {
     font-family: 'Poppins',sans-serif !important;
 }
 .logo-color {
-    color: #f2167a;  
+    color: #25d366;  
 }
 .logo-backgroundColor {
-    background-color: #f2167a;
+    background-color: #25d366 !important;
+    color: #fff;
 }
 
 .logo-backgroundColor:hover {
@@ -75,6 +76,28 @@ a{
     width: 0px;
 }
 
+.sidebar a.active  {
+    background: #e1f2e7;
+    color: #25d366 !important;
+    font-weight: 600;
+    border-radius: 12px;
+}
+
+.active-background{
+    background-color: #e1f2e7 !important;
+    color: #25d366 !important;
+
+}
+
+.wallet-balance {
+    display: flex;
+    background: #f0f8f5;
+    margin: 15px;
+    padding: 12px 10px;
+    border-radius: 10px;
+}
+
+
 /* CONTENT */
 .content {
     margin-top: 80px;
@@ -115,10 +138,13 @@ a{
 }
 
 .card-icon {
-    font-size: 30px;
-    color: #f2167a;
+   font-size: 30px;
+    color: #25d366;
     opacity: .8;
     margin-left: 15px;
+    background: #e9fbf0;
+    border-radius: 10px;
+    padding: 0px 10px;
 }
 
 
@@ -138,33 +164,96 @@ a{
 }
 
 /* ADDED STYLES FOR CAMPAIGN LIST UI (image_f8d5c2.png) */
+/* Pagination */
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    border-top: 1px solid #e9ecef;
+}
 
-/* TOP BAR (Search, Filter, Button) */
+.pagination-info {
+    font-size: 14px;
+    color: #6c757d;
+}
+
+.pagination-group .pagination {
+    margin: 0;
+    gap: 4px;
+}
+
+.pagination-group .page-link {
+    border: none;
+    border-radius: 8px;
+    color: #6c757d;
+    font-weight: 500;
+    transition: background-color 0.2s, color 0.2s;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    min-width: 32px;
+    padding: 0 8px;
+}
+
+/* Specific styles for number buttons */
+.pagination-group .page-link[data-page]:not([aria-label]) {
+    width: 32px;
+    padding: 0;
+}
+
+/* Specific styles for Previous/Next buttons */
+.pagination-group .page-link[aria-label="Previous"],
+.pagination-group .page-link[aria-label="Next"] {
+    min-width: 70px;
+    padding: 0 12px;
+}
+
+.pagination-group .page-link:hover {
+    background-color: #f0f2f5;
+    color: #343a40;
+}
+
+.pagination-group .page-item.active .page-link {
+    background-color: #1fc16d;
+    color: white;
+    border-color: #1fc16d;
+}
+
+.pagination-group .page-item.disabled .page-link {
+    color: #adb5bd;
+    background-color: transparent;
+}
+
+.pagination-group .page-item.disabled .page-link:hover {
+    background-color: transparent;
+    color: #adb5bd;
+}
+
+/* Campaign Controls */
 .campaign-controls {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 25px;
+    margin-bottom: 20px;
     gap: 15px;
 }
 
 .search-filter-group {
     display: flex;
+    align-items: center;
     gap: 15px;
+    flex-grow: 1;
 }
 
-.search-filter-group .form-control,
-.search-filter-group .form-select {
-    border-radius: 8px;
-    height: 44px;
-    font-size: 15px;
-    box-shadow: none;
-    transition: border-color 0.2s;
-    border: 1px solid #e9ecef;
+.search-filter-group .form-control {
+    max-width: 300px;
 }
-.search-filter-group .form-control:focus,
-.search-filter-group .form-select:focus {
-    border-color: #1fc16d; /* Green focus highlight */
+
+.search-filter-group .form-select {
+    max-width: 200px;
 }
 
 /* TABLE STYLING */
@@ -302,30 +391,59 @@ a{
     color: #6c757d;
 }
 
+.pagination-group .pagination {
+    margin: 0;
+    gap: 4px;
+}
+
 .pagination-group .page-link {
     border: none;
     border-radius: 8px;
-    margin: 0 2px;
     color: #6c757d;
     font-weight: 500;
     transition: background-color 0.2s, color 0.2s;
     height: 32px;
-    width: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
+    font-size: 14px;
+    min-width: 32px;
+    padding: 0 8px;
 }
+
+/* Specific styles for number buttons */
+.pagination-group .page-link[data-page]:not([aria-label]) {
+    width: 32px;
+    padding: 0;
+}
+
+/* Specific styles for Previous/Next buttons */
+.pagination-group .page-link[aria-label="Previous"],
+.pagination-group .page-link[aria-label="Next"] {
+    min-width: 70px;
+    padding: 0 12px;
+}
+
 .pagination-group .page-link:hover {
     background-color: #f0f2f5;
     color: #343a40;
 }
 
 .pagination-group .page-item.active .page-link {
-    background-color: #1fc16d; /* Green active background */
+    background-color: #1fc16d;
     color: white;
     border-color: #1fc16d;
 }
 
+.pagination-group .page-item.disabled .page-link {
+    color: #adb5bd;
+    background-color: transparent;
+}
+
+.pagination-group .page-item.disabled .page-link:hover {
+    background-color: transparent;
+    color: #adb5bd;
+}
 /* campaign create css */
 /* STEP - horizontal connected stepper */
 .stepper {
@@ -526,7 +644,7 @@ a{
 .step-bullet {
     width: 8px;
     height: 8px;
-    background-color: var(--green, #f2167a);
+    background-color: var(--green, #25d366);
     border-radius: 50%;
     display: block;
 }

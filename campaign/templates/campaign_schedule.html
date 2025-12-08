@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load custom_filters %}
 {% block content %}
 
 <div class="container-fluid">
@@ -95,7 +96,13 @@
                 <div class="message-header">
                     <div>
                     <h6>Initial Message</h6>
-                    <span class="date">21 June 2025</span>
+                    <span class="date" id="displayDate">
+                        {% if start_date %}
+                            {{ start_date|date:"d M Y" }}
+                        {% else %}
+                            --
+                        {% endif %}
+                    </span>
                     </div>
                     <i class="fa-solid fa-pencil edit-icon" onclick="openEditPopup('initial')"></i>
                 </div>
@@ -109,8 +116,17 @@
             {% if followup.message %}  <!-- Only display if message exists -->
             <div class="message-preview-card">
                 <div class="message-header">
+                    <div>
                     <h6>Follow-up {{ forloop.counter }}</h6>
-                    <span class="date">25 June 2025</span>
+                     <span class="date">
+                        {% if start_date %}
+                            {{ start_date|add_days:followup.send_after|date:"d M Y" }}
+                        {% else %}
+                            --
+                        {% endif %}
+                    </span>
+
+                    </div>
                     <i class="fa-solid fa-pencil edit-icon" onclick="openEditPopup('followup', {{ forloop.counter0 }})"></i>
                 </div>
                 <p class="message-content followup-preview" data-index="{{ forloop.counter0 }}">
@@ -181,14 +197,14 @@
                 
                 <textarea class="form-control message-textarea mb-3" id="edit-followup-textarea" name="followup_message" rows="4"></textarea>
                 
-                <div class="message-footer mb-4">
+                <!-- <div class="message-footer mb-4">
                     <div class="message-tools">
                         <a href="#"><i class="fa-solid fa-paperclip me-1"></i> Attach Media</a>
                         <a href="#"><i class="fa-solid fa-tag me-1"></i> Add Variables</a>
                         <a href="#"><i class="fa-solid fa-file-lines me-1"></i> Templates</a>
                     </div>
                    
-                </div>
+                </div> -->
                 
                 <!-- Condition and Send After -->
                 <div class="row mb-3">
@@ -355,6 +371,120 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 });
+
+
+//----------- Update displayed date on change in inital messages -----------
+function updateDisplayedDate() {
+    let selectedDate = document.getElementById("startDate").value;
+
+    if (!selectedDate) {
+        // Keep Django date if already shown
+        return;
+    }
+
+    const d = new Date(selectedDate);
+    const formatted = d.toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+    });
+
+    document.getElementById("displayDate").innerText = formatted;
+}
+
+// Run on input change
+document.getElementById("startDate").addEventListener("input", updateDisplayedDate);
+
+// Run on page load
+window.addEventListener("DOMContentLoaded", updateDisplayedDate);
+
+//----------- Update followup dates based on start date and send after -----------
+
+document.getElementById("startDate").addEventListener("change", function () {
+    let selectedDate = this.value;
+
+    // If no date → show --
+    if (!selectedDate) {
+        document.querySelector("#initial-date-display").innerText = "--";
+        updateFollowupDates();  // also refresh followup dates
+        return;
+    }
+
+    let formatted = formatDateReadable(new Date(selectedDate));
+    document.querySelector("#initial-date-display").innerText = formatted;
+
+    updateFollowupDates();
+});
+
+// Convert YYYY-MM-DD → readable format (21 Nov 2025)
+function formatDateReadable(dateString) {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+    });
+}
+
+// Convert "3 Days", "1 Day", "1 Week" → number of days
+function getDaysFromSendAfter(text) {
+    if (!text) return 0;
+
+    text = text.toLowerCase();
+
+    if (text.includes("week")) return 7;       // 1 Week
+    if (text.includes("day"))  return parseInt(text); // 1 Day, 3 Days
+
+    return 0;
+}
+
+// Add days to a date
+function addDays(dateString, days) {
+    const date = new Date(dateString);
+    date.setDate(date.getDate() + days);
+    return date;
+}
+
+// ----------- Update initial message date -----------
+document.getElementById("startDate").addEventListener("change", function () {
+    let selectedDate = this.value;
+
+    if (!selectedDate) {
+        document.getElementById("displayDate").innerText = "--";
+        updateFollowupDates();
+        return;
+    }
+
+    const readable = formatDateReadable(selectedDate);
+    document.getElementById("displayDate").innerText = readable;
+
+    updateFollowupDates();
+});
+
+// ----------- Update follow-up message dates ------
+function updateFollowupDates() {
+    let startDate = document.getElementById("startDate").value;
+    if (!startDate) return;
+
+    let followups = document.querySelectorAll(".message-preview-card");
+
+    followups.forEach(card => {
+        let sendAfterSpan = card.querySelector(".follow-up-meta .highlight-green");
+        let dateSpan = card.querySelector(".date");
+
+        if (!sendAfterSpan || !dateSpan) return;
+
+        let sendAfter = sendAfterSpan.innerText;  // "3 Days", "1 Day"
+        let days = getDaysFromSendAfter(sendAfter);
+
+        let finalDate = addDays(startDate, days);
+        dateSpan.innerText = formatDateReadable(finalDate);
+    });
+}
+
+document.addEventListener("DOMContentLoaded", updateFollowupDates);
+
 </script>
 
 {% endblock %}

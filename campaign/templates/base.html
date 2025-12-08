@@ -9,7 +9,9 @@
 
     <!-- Fonts & Icons -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-
+    <!-- Toastify CSS -->
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
     <!-- Custom CSS -->
     <link rel="stylesheet" href="/static/assets/css/style.css">
 
@@ -32,8 +34,18 @@
 
     </div>
 
-    <div>
-        <img src="https://i.pravatar.cc/40" class="rounded-circle" width="40">
+    <div class="ms-auto d-flex align-items-center gap-3">
+        <div class="wallet-balance d-flex align-items-center gap-2">
+            <span class="step-bullet"></span>
+            <span class="text-black">Balance: $1,200</span>
+        </div>
+        <div>
+            <i class="fa fa-bell"></i>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <img src="https://i.pravatar.cc/40" class="rounded-circle" width="40">
+            <p>abc</p>
+        </div>
     </div>
 </header>
 
@@ -41,12 +53,13 @@
 <!-- SIDEBAR -->
 <div id="sidebar" class="sidebar">
     <ul class="list-unstyled m-0 pt-3">
-        <li><a href="/"><i class="fa-solid fa-chart-line"></i><span>Dashboard</span></a></li>
-        <li><a href="/campaigns/"><i class="fa-solid fa-bullhorn"></i><span>Campaigns</span></a></li>
-        <li><a href="#"><i class="fa-solid fa-address-book"></i><span>Contacts</span></a></li>
-        <li><a href="#"><i class="fa-solid fa-comment-dots"></i><span>Messages</span></a></li>
-        <li><a href="#"><i class="fa-solid fa-chart-pie"></i><span>Analytics</span></a></li>
-        <li><a href="#"><i class="fa-solid fa-gear"></i><span>Settings</span></a></li>
+        <li><a href="/" class="{% if request.path == '/' %}active{% endif %}"><i class="fa-solid fa-chart-line"></i><span>Dashboard</span></a></li>
+        <li><a href="/campaigns/" class="{% if request.path|slice:':11' == '/campaigns/' %}active{% endif %}"><i class="fa-solid fa-bullhorn"></i><span>Campaigns</span></a></li>
+        <li><a href="/contacts/" class="{% if request.path|slice:':10' == '/contacts/' %}active{% endif %}"><i class="fa-solid fa-users "></i><span>Contacts</span></a></li>
+        <li><a href="#" class="{% if request.path|slice:':10' == '/messages/' %}active{% endif %}"><i class="fa-solid fa-comments"></i><span>Messages</span></a></li>
+        <li><a href="/folders/" class="{% if request.path|slice:':11' == '/templates/' %}active{% endif %}"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zm0 8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zm10-1h6m-6 4h6m-6 4h6"/></svg><span>Templates</span></a></li>
+        <li><a href="#" class="{% if request.path|slice:':11' == '/analytics/' %}active{% endif %}"><i class="fa-solid fa-chart-pie"></i><span>Analytics</span></a></li>
+        <li><a href="#" class="{% if request.path|slice:':10' == '/settings/' %}active{% endif %}"><i class="fa-solid fa-gear"></i><span>Settings</span></a></li>
     </ul>
 </div>
 
@@ -58,7 +71,6 @@
     {% endblock %}
 
 </div>
-
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/static/assets/js/base-sidebar.js"></script>

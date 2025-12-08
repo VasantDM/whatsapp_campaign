@@ -1,0 +1,58 @@
+/* CSS GRID LAYOUT */
+.folder-grid-container {
+    display: grid;
+    /* Exactly 5 columns */
+    grid-template-columns: repeat(5, 1fr); 
+    gap: 15px; /* Space between cards */
+}
+
+/* Base Card Style */
+.folder-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+    transition: transform 0.2s;
+}
+
+.folder-card:hover {
+    transform: translateY(-3px);
+}
+
+.folder-icon {
+    margin-bottom: 10px;
+}
+/* PAGE CONTAINER */
+.folder-color {
+    color: #25d366;  
+    background-color: #e1f2e7 !important;
+    border-radius: 50%;
+    padding: 10px;
+}
+.folder-name {
+    font-weight: 600;
+    font-size: 14px;
+    text-align: center;
+    word-break: break-word;
+}
+
+/* Hide toggle class */
+.folder-hidden {
+    display: none !important;
+}
+
+/* Responsive adjustment for smaller screens if needed */
+@media (max-width: 1200px) {
+    .folder-grid-container {
+        grid-template-columns: repeat(4, 1fr); /* 4 per row on laptops */
+    }
+}
+@media (max-width: 768px) {
+    .folder-grid-container {
+        grid-template-columns: repeat(2, 1fr); /* 2 per row on mobile */
+    }
+}

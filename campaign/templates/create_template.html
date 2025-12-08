@@ -1,0 +1,593 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'assets/css/template.css' %}">
+
+<div class="container-main">
+  <div class="row">
+    <div class="col-md-7">
+      <a href="javascript:history.back()" class="text-decoration-none text-secondary d-block mb-4">
+        <svg class="mb-1" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 12 24"><path fill="currentColor" fill-rule="evenodd" d="M10 19.438L8.955 20.5l-7.666-7.79a1.02 1.02 0 0 1 0-1.42L8.955 3.5L10 4.563L2.682 12z"/></svg> Back
+      </a>
+
+      <h3 class="fw-bold mb-4">Create Template</h3>
+
+      <form method="POST" action="{% url 'create_template' %}" id="createTemplateForm" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="folder_id" id="folder_id_input" value="{{ folder_id|default:'' }}">
+
+        <div class="mb-3">
+          <label for="templateName" class="form-label">Template Name</label>
+          <input type="text" name="name" class="form-control" id="templateName" placeholder="Enter template name" required>
+        </div>
+
+        <div class="row mb-4">
+          <div class="col-md-6">
+            <label for="category" class="form-label">Category</label>
+            <select name="category" id="category" class="form-select">
+              <option value="">Select</option>
+              <option>Marketing</option>
+              <option>Utility</option>
+              <option>Authentication</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label for="language" class="form-label">Language</label>
+            <select name="language" id="language" class="form-select">
+              <option>English</option>
+              <option>Spanish</option>
+              <option>French</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-bold">Header Type</label>
+          <div class="d-flex">
+            <div class="header-type-tab active" data-type="None">None</div>
+            <div class="header-type-tab" data-type="Text">Text</div>
+            <div class="header-type-tab" data-type="Image">Images</div>
+            <div class="header-type-tab" data-type="Video">Video</div>
+            <div class="header-type-tab" data-type="Document">Document</div>
+          </div>
+        </div>
+
+
+         <!-- IMAGE UPLOAD -->
+<div id="upload-image" class="upload-box d-none">
+    <div class="upload-inner">
+        <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+        <p class="upload-title">Click to upload or drag your Image here</p>
+        <p class="upload-subtext">Supported format: .jpg, .jpeg, .png only</p>
+        <input type="file" accept="image/*" class="upload-input" name="header_image">
+    </div>
+</div>
+
+<!-- VIDEO UPLOAD -->
+<div id="upload-video" class="upload-box d-none">
+    <div class="upload-inner">
+        <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+        <p class="upload-title">Click to upload or drag your Video here</p>
+        <p class="upload-subtext">Supported format: .mp4 only</p>
+        <input type="file" accept="video/mp4" class="upload-input" name="header_video">
+    </div>
+</div>
+
+<!-- DOCUMENT UPLOAD -->
+<div id="upload-document" class="upload-box d-none">
+    <div class="upload-inner">
+        <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+        <p class="upload-title">Click to upload or drag your Document here</p>
+        <p class="upload-subtext">Supported format: .pdf, .docx, .txt only</p>
+        <input type="file" accept=".pdf,.docx,.txt" class="upload-input" name="header_document">
+    </div>
+</div>
+
+
+        <div class="mb-4">
+          <label for="body" class="form-label">Body</label>
+          <textarea name="body" class="form-control" id="body" rows="6" placeholder="Type your message here..." required></textarea>
+          <div class="d-flex justify-content-between align-items-center mt-2">
+            <button type="button" class="btn btn-sm text-success fw-bold" style="font-size: 14px;" id="addVariableBtn">+ Add Variable</button>
+            <div>
+              <i class="fas fa-bold text-muted me-3" style="cursor: pointer;"></i>
+              <i class="fas fa-italic text-muted me-3" style="cursor: pointer;"></i>
+              <i class="fas fa-link text-muted" style="cursor: pointer;"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label for="footer" class="form-label">Footer</label>
+          <input type="text" name="footer" class="form-control" id="footer" placeholder="Add footer text (optional)">
+        </div>
+        
+
+       
+
+        <!-- SMART QUESTIONS -->
+<div class="mb-4">
+  <label class="form-label fw-bold">Smart Questions</label>
+
+  <div id="smart-question-wrapper">
+
+                <!-- SMART QUESTION TEMPLATE -->
+                <div class="smart-question-block mb-3">
+
+                    <!-- REMOVE BUTTON (hidden for first block) -->
+                    <div class="text-end mb-1 remove-area d-none">
+                        <button type="button" class="btn btn-sm btn-danger remove-smart">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+
+                    <!-- IF INTERESTED -->
+                    <div class="smart-question-box smart-toggle">
+                        <span>If Interested</span>
+                        <i class="fa-solid fa-angle-right text-muted rotate-icon"></i>
+                    </div>
+
+                    <div class="smart-content d-none">
+                    
+                        <input class="form-control" type="label" name="smart_question_type[]" value="if_interested">
+                        <textarea class="form-control" name="if_interested_msg[]" rows="3"
+                            placeholder="Type your message..." ></textarea>
+                    </div>
+
+                    <!-- STOP MESSAGES -->
+                    <div class="smart-question-box smart-toggle mt-3">
+                        <span>Stop Messages</span>
+                        <i class="fa-solid fa-angle-right text-muted rotate-icon"></i>
+                    </div>
+
+                    <div class="smart-content d-none">
+                    
+                        <input class="form-control" type="label" name="smart_question_type[]" value="stop_messages">
+                        <textarea class="form-control" name="stop_msg[]" rows="3"
+                            placeholder="Type your message..."></textarea>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ADD SMART QUESTION BUTTON -->
+            <button id="add-smart-question" type="button"
+                    class="btn btn-outline-success btn-sm mt-3">
+                <i class="fa-solid fa-plus me-1"></i> Add Smart Question
+            </button>
+
+
+
+        </div>
+<!-- /SMART QUESTIONS -->
+
+
+        <hr class="mt-4 mb-4">
+
+        <div class="d-flex gap-2">
+          <!-- <button type="button" class="btn btn-light" onclick="history.back()">Cancel</button> -->
+          <button type="submit" class="btn btn-primary-green w-100 logo-backgroundColor">Save Template</button>
+        </div>
+      </form>
+    </div>
+<div class="col-md-1"></div>
+    <!-- Preview -->
+    <div class="col-md-4">
+      <div class="whatsapp-preview-container">
+        <div class="whatsapp-phone-frame">
+          <div class="whatsapp-header">
+            <i class="fas fa-arrow-left me-3"></i>
+            <div style="width: 35px; height: 35px; background-color: #8c8c8c; border-radius: 50%;"></div>
+            <div class="whatsapp-header-content">
+              <h6 class="mb-0 small" id="previewName">Customer Name</h6>
+              <small id="previewStatus">online</small>
+            </div>
+            <div class="ms-auto"><i class="fas fa-ellipsis-v"></i></div>
+          </div>
+
+          <div class="whatsapp-chat-body">
+            <div class="whatsapp-message incoming">
+              Hi! Welcome to our service. We're excited to help you get started.
+              <span class="message-time">12:50 <i class="fas fa-check"></i></span>
+            </div>
+
+            <div class="whatsapp-message outgoing mt-4" id="previewBody">
+              Your template message will appear here...
+              <span class="message-time">12:51 <i class="fas fa-check-double text-primary"></i></span>
+            </div>
+
+            <div id="templateFooterPreview" class="small text-muted text-center mt-2 d-none"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- keep your original styles (trimmed a little) -->
+<style>
+:root { --primary-green: #38c172; --whatsapp-bg:#e5ddd5; --incoming-bubble:#fff; --outgoing-bubble:#dcf8c6; }
+.container-main{ background-color:white; padding:30px; border-radius:12px; }
+.header-type-tab{ padding:6px 12px; border-radius:18px; margin-right:8px; cursor:pointer; background:#f8f9fa;}
+.header-type-tab.active{ background:var(--primary-green); color:#fff;}
+.whatsapp-preview-container {
+    background: #111827;
+    border-radius: 42px;
+    padding: 15px;
+    height: 550px;
+}
+.whatsapp-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #075E54;   /* WhatsApp header green */
+    padding: 10px 12px;
+    border-radius: 20px 20px 0 0;
+    color: white;
+}
+
+.whatsapp-phone-frame {
+    background: #e5ddd5;
+    border-radius: 37px;
+    height: 100%;
+    color: white;
+}
+.whatsapp-chat-body{ background:transparent; padding:8px; height:calc(100% - 70px); overflow-y:auto; }
+.whatsapp-message{ border-radius:8px; padding:8px 10px; max-width:80%; position:relative; margin-bottom:8px;}
+.incoming{ background:var(--incoming-bubble); color:#000; margin-right:auto; border-bottom-left-radius:0;}
+.outgoing{ background:var(--outgoing-bubble); color:#000; margin-left:auto; border-bottom-right-radius:0; padding-right:20px;}
+.message-time{ font-size:10px; color:rgba(0,0,0,0.45); position:absolute; bottom:3px; right:5px;}
+
+.header-type-option {
+    padding: 8px 22px;
+    border-radius: 25px;
+    cursor: pointer;
+    color: #3c3c3c;
+    font-weight: 500;
+}
+
+.header-type-option.active {
+    background: #21d07a;
+    color: white;
+}
+
+.upload-box {
+    border: 2px dashed #dcdcdc;
+    border-radius: 20px;
+    padding: 40px;
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.upload-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.upload-icon {
+    border-radius: 21%;
+    margin-bottom: 10px;
+    font-size: 170%;
+    color: white;
+    padding: 9px;
+    background-color: #25d366;
+}
+
+.upload-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.upload-subtext {
+    color: gray;
+    font-size: 14px;
+}
+
+.upload-input {
+    display: none;
+}
+
+/* Additional styles for smart questions can go here */
+.smart-question-list { display: grid; gap: 10px; margin-top:10px; }
+.smart-question-item {
+  border: 1px solid #e6e9ee;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(10,20,40,0.02);
+}
+.smart-question-item .sq-body {
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:14px 18px;
+  background:transparent;
+  border:0;
+  text-align:left;
+  cursor:pointer;
+}
+.smart-question-item .sq-text {
+  font-weight:600;
+  color:#1f2937;
+}
+.smart-question-item .sq-chevron { color:#9aa3b2; }
+.smart-question-item.active { border-color: #21d07a; box-shadow: 0 6px 18px rgba(33,208,122,0.08); }
+.smart-question-item .sq-expand {
+  display:none;
+  padding:12px 14px 14px 14px;
+  background:#fbfcfd;
+}
+.smart-question-item.expanded .sq-expand { display:block; }
+.smart-question-item .sq-edit { width:100%; }
+
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // header-type tabs
+  document.querySelectorAll('.header-type-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.header-type-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+    });
+  });
+
+  // live preview bindings
+  const nameInput = document.getElementById('templateName');
+  const bodyInput = document.getElementById('body');
+  const footerInput = document.getElementById('footer');
+
+  function updatePreview() {
+    const nameVal = nameInput.value || 'Customer Name';
+    const bodyVal = bodyInput.value || 'Your template message will appear here...';
+    const footerVal = footerInput.value || '';
+
+    document.getElementById('previewName').innerText = nameVal;
+    document.getElementById('previewBody').innerText = bodyVal;
+    if (footerVal.trim()) {
+      const f = document.getElementById('templateFooterPreview');
+      f.innerText = footerVal;
+      f.classList.remove('d-none');
+    } else {
+      document.getElementById('templateFooterPreview').classList.add('d-none');
+    }
+  }
+
+  nameInput.addEventListener('input', updatePreview);
+  bodyInput.addEventListener('input', updatePreview);
+  footerInput.addEventListener('input', updatePreview);
+
+  updatePreview();
+
+  // insert smart question into body
+ document.addEventListener('DOMContentLoaded', () => {
+
+  const list = document.getElementById('smartQuestionList');
+  const addBtn = document.getElementById('addSmartQuestionBtn');
+
+  // helpers
+  const bodyInput = document.getElementById('body');
+  const updatePreview = window.updatePreview || function(){ /* fallback */ };
+
+  function insertSmartQuestionToBody(text) {
+    // insert on a new line
+    bodyInput.value = (bodyInput.value ? bodyInput.value + '\n' : '') + text;
+    if (typeof updatePreview === 'function') updatePreview();
+  }
+
+  // click handlers using event delegation
+  list.addEventListener('click', function(e){
+    const item = e.target.closest('.smart-question-item');
+    if (!item) return;
+
+    // if clicked on save button
+    if (e.target.matches('.sq-save')) {
+      const input = item.querySelector('.sq-edit');
+      const newText = input.value.trim() || 'Untitled';
+      item.dataset.text = newText;
+      item.querySelector('.sq-text').textContent = newText;
+      item.classList.remove('expanded');
+      return;
+    }
+
+    // if clicked on delete button
+    if (e.target.matches('.sq-delete')) {
+      item.remove();
+      return;
+    }
+
+    // if clicked on body area (not chevron), insert text
+    if (e.target.closest('.sq-body')) {
+      // insert text and highlight the item
+      const text = item.dataset.text || item.querySelector('.sq-text').textContent;
+      insertSmartQuestionToBody(text);
+
+      // visual active highlight briefly
+      list.querySelectorAll('.smart-question-item').forEach(it => it.classList.remove('active'));
+      item.classList.add('active');
+      setTimeout(() => item.classList.remove('active'), 1000);
+      return;
+    }
+
+    // if clicked on chevron (toggle expand)
+    if (e.target.closest('.sq-chevron') || e.target.closest('.sq-body')) {
+      // toggle expansion
+      if (item.classList.contains('expanded')) {
+        item.classList.remove('expanded');
+      } else {
+        // close others
+        list.querySelectorAll('.smart-question-item').forEach(it => it.classList.remove('expanded'));
+        item.classList.add('expanded');
+      }
+    }
+  });
+
+  // Add new smart question (inline editor)
+  addBtn.addEventListener('click', () => {
+    const newItem = document.createElement('div');
+    newItem.className = 'smart-question-item expanded';
+    newItem.dataset.text = '';
+
+    newItem.innerHTML = `
+      <button class="sq-body" type="button">
+        <span class="sq-text">New Smart Question</span>
+        <i class="fas fa-chevron-right sq-chevron"></i>
+      </button>
+      <div class="sq-expand">
+        <input class="sq-edit form-control form-control-sm mb-2" value="New Smart Question">
+        <div class="d-flex gap-2 justify-content-end">
+          <button class="btn btn-sm btn-outline-secondary sq-save">Save</button>
+          <button class="btn btn-sm btn-outline-danger sq-delete">Delete</button>
+        </div>
+      </div>
+    `;
+    list.appendChild(newItem);
+
+    // focus the input for quick editing
+    const input = newItem.querySelector('.sq-edit');
+    if (input) { input.focus(); input.select(); }
+  });
+
+});
+
+  // add variable (example behaviour)
+  document.getElementById('addVariableBtn').addEventListener('click', function(){
+    const varText = '{{name}}';
+    bodyInput.value = (bodyInput.value ? bodyInput.value + ' ' : '') + varText;
+    updatePreview();
+  });
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Live preview bindings and updatePreview function (kept for context)
+    const nameInput = document.getElementById('templateName');
+    const bodyInput = document.getElementById('body');
+    const footerInput = document.getElementById('footer');
+
+    function updatePreview() {
+        const bodyVal = bodyInput.value || 'Your template message will appear here...';
+        const footerVal = footerInput.value || '';
+        document.getElementById('previewName').innerText = nameInput.value || 'Customer Name';
+        document.getElementById('previewBody').innerText = bodyVal;
+        const f = document.getElementById('templateFooterPreview');
+        if (footerVal.trim()) {
+            f.innerText = footerVal;
+            f.classList.remove('d-none');
+        } else {
+            f.classList.add('d-none');
+        }
+    }
+
+    nameInput.addEventListener('input', updatePreview);
+    bodyInput.addEventListener('input', updatePreview);
+    footerInput.addEventListener('input', updatePreview);
+    updatePreview();
+
+    // Smart Question and Variable logic (simplified for focus)
+    // ... (All your existing logic for Smart Questions and Add Variable goes here) ...
+    document.getElementById('addVariableBtn').addEventListener('click', function(){
+        const varText = '{{name}}';
+        bodyInput.value = (bodyInput.value ? bodyInput.value + ' ' : '') + varText;
+        updatePreview();
+    });
+
+    // --- FIX 1: CLICK TABS FOR HEADER TYPE (Your original logic to show/hide boxes) ---
+    document.querySelectorAll(".header-type-tab").forEach(tab => {
+        tab.addEventListener("click", function () {
+            // Remove active from all
+            document.querySelectorAll(".header-type-tab").forEach(t => t.classList.remove("active"));
+            this.classList.add("active");
+
+            let type = this.dataset.type.toLowerCase();
+
+            // Hide all upload boxes
+            document.querySelectorAll(".upload-box").forEach(box => {
+                box.classList.add("d-none");
+            });
+
+            // Show selected upload box
+            if (type === "image") {
+                document.getElementById("upload-image").classList.remove("d-none");
+            } else if (type === "video") {
+                document.getElementById("upload-video").classList.remove("d-none");
+            } else if (type === "document") {
+                document.getElementById("upload-document").classList.remove("d-none");
+            }
+        });
+    });
+
+    // --- FIX 2: FILE UPLOAD ACTIVATION FIX for Image, Video, and Document ---
+    // This targets all '.upload-inner' elements within a '.upload-box'
+   document.querySelectorAll(".upload-box .upload-inner").forEach(innerBox => {
+        innerBox.addEventListener("click", function (e) {
+
+            if (e.target.matches('.upload-input')) return;
+
+            const fileInput = this.querySelector(".upload-input");
+            if (fileInput) {
+                fileInput.click();
+            }
+        });
+    });
+});
+
+
+// =-------------init smart question toggles----------
+document.addEventListener("DOMContentLoaded", function () {
+
+    // handle toggle open/close
+    function attachToggleEvents(block) {
+        block.querySelectorAll(".smart-toggle").forEach(box => {
+            box.onclick = function () {
+                let icon = this.querySelector(".rotate-icon");
+                let content = this.nextElementSibling;
+
+                content.classList.toggle("d-none");
+                icon.classList.toggle("open");
+            };
+        });
+    }
+
+    // Attach toggle to first block
+    document.querySelectorAll(".smart-question-block").forEach(attachToggleEvents);
+
+
+    // ADD NEW SMART QUESTION BLOCK
+    document.getElementById("add-smart-question").addEventListener("click", function () {
+
+        let wrapper = document.getElementById("smart-question-wrapper");
+        let original = wrapper.querySelector(".smart-question-block");
+
+        let clone = original.cloneNode(true);
+
+        // Reset values
+        clone.querySelectorAll("input, textarea").forEach(el => el.value = "");
+
+        // Show remove button on cloned blocks
+        clone.querySelector(".remove-area").classList.remove("d-none");
+
+        // Attach toggle events to cloned block
+        attachToggleEvents(clone);
+
+        wrapper.appendChild(clone);
+    });
+
+
+    // REMOVE SMART QUESTION BLOCK
+    document.addEventListener("click", function (e) {
+        if (e.target.closest(".remove-smart")) {
+            let block = e.target.closest(".smart-question-block");
+            block.remove();
+        }
+    });
+
+});
+
+</script>
+
+{% endblock %}

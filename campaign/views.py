@@ -1,3 +1,4 @@
+import re 
 import csv
 import io
 import json
@@ -7,13 +8,38 @@ from django.views.decorators.http import require_POST
 from django.shortcuts import render, redirect
 from django.http import JsonResponse
 from django.conf import settings
+from django.utils import timezone
+from django.core.paginator import Paginator
+from .models import *
+from django.shortcuts import get_object_or_404
+
+
+
 
 # Assuming your models are imported like this
 from .models import Campaign, Recipient, MessageStatus, MessageReply 
 
-WHATSAPP_URL = "EAAQ9qK0rtOYBPyTNa9pnhBKEathZCchFRhCp4ffaCAsBUHbQ8kUrNgYTlW2OZAbPSVgJF1oHOgzqFEpUe9BJhL7gdX5tAC7HoR9hjjZCe6vZBFDSe48nTLPR7PuBYsl08FYmZBH5ZBKbaGc9dOlio55cUt41VUt7HeVmUvozuyEuZAMlw64mX2q97tIHURZC0NGjc5nfBcxvHeS2hSRaGClIq69ngP0BkltCwwHc3bZBQ3JS1sgZDZD"
-WHATSAPP_TOKEN = "846890768510988"
+WHATSAPP_TOKEN = "EAAQ9qK0rtOYBQIXwZAemnHNpb7C5nHAwxgiXqDadNlOL06QBxFuXcz9JBrb4ZAR5r5QlDuPUi8hB0Uolwt5wJ5XJ1oroAqFJBbzGuHGIYaOWREAvDE4tZBFwP6JZCmUsa4SOBpGzw9Jw11gRe215QvkAzkpGFWC6kdDEmV5iSEqZAQrIXZBWSBZA88Ko3IlcLT0xAsbva1MkSsZCWMH5dXhOoXYKI1SHEJ8ElXZC9Q106KPOhTGAqqPnBAZBATYsxFJbpFvvj6XGQbkViwwAat82PVNTxA"
+PHONE_NUMBER_ID = "846890768510988"
 
+
+def send_whatsapp_message(phone_number, message_text):
+    url = f"https://graph.facebook.com/v21.0/846890768510988/messages"
+
+    headers = {
+        "Authorization": "Bearer EAAQ9qK0rtOYBQGiOKxN6eiWZB1Dmc3CmdAyN6qLWXleIfMHRZCAJSwlgV3jt99GBN6n6BXpPhQ37cbuO2tTEmV4X7Wp1ZBTplWhAcnrItVOdz3QhOCtPIS6bS2HpVh0XmWRiA1lijSicQZAOfLYKjCZB9RVZAeWZBZC5nBa6zWrlIe4sl4sZB4pl9k9gdUs9PYxHZB7a9ZCVjMTY44TWZBKJXaL5olDV4b0SDLWOjb7ZCrUdVwZBppaV7EpS3CsCgqTZBvZAnJ9O5wHeCweFfEXwof4jmcJ8cwUVcwZDZD",
+        "Content-Type": "application/json",
+    }
+
+    payload = {
+        "messaging_product": "whatsapp",
+        "to": phone_number,
+        "type": "text",
+        "text": {"body": message_text},
+    }
+
+    res = requests.post(url, headers=headers, json=payload)
+    return res.json()
 
 # -----------------------------------------------------
 # SEND WHATSAPP MESSAGE
@@ -42,7 +68,7 @@ def send_message(number, message, image_url=None):
             "text": {"body": message},
         }
 
-    response = requests.post(WHATSAPP_URL, json=payload, headers=headers)
+    response = requests.post(WHATSAPP_TOKEN, json=payload, headers=headers)
     try:
         return response.json().get("messages", [{}])[0].get("id")
     except Exception:
@@ -74,8 +100,33 @@ def dashboard(request):
 # VIEW ALL CAMPAIGNS
 # -----------------------------------------------------
 def campaign_list(request):
-    campaigns = Campaign.objects.all().order_by("-created_at")
-    return render(request, "campaign_list.html", {"campaigns": campaigns})
+    campaigns = Campaign.objects.all().order_by('-created_at')
+
+    # GET parameters
+    search = request.GET.get('search', '')
+    status = request.GET.get('status', '')
+    
+    # Check if this is a refresh (you might need to use sessions for this)
+    is_refresh = request.META.get('HTTP_CACHE_CONTROL') == 'max-age=0'
+    
+    # Only apply filters if it's not a refresh or if filters are explicitly set
+    if search and not is_refresh:
+        campaigns = campaigns.filter(campaign_name__icontains=search)
+    
+    if status and not is_refresh:
+        campaigns = campaigns.filter(status=status)
+
+    # Pagination
+    paginator = Paginator(campaigns, 10)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    context = {
+        "campaigns": page_obj,
+        "search_query": search if not is_refresh else '',
+        "status_query": status if not is_refresh else ''
+    }
+    return render(request, "campaign_list.html", context)
 
 
 # -----------------------------------------------------
@@ -187,44 +238,45 @@ def step1(request):
         "sender_number": step1_data.get("sender_number", ""),
         "description": step1_data.get("description", ""),
     }
-    # Re-use existing step 1 template
+     # Re-use existing step 1 template
     return render(request, "create_campaign.html", context)
-
 
 def step2(request):
     """
     Step 2 – Target audience (CSV upload + manual numbers).
-    Normalizes into phone list and stores full structured rows in wizard session.
     """
     wizard = _get_wizard_data(request)
     step2_data = wizard.get("step2", {})
 
     if request.method == "POST":
-
         manual_numbers = request.POST.getlist("phone_number[]")
         csv_data_json = request.POST.get("csv_data_json", "").strip()
 
         phone_numbers = []
         full_audience_data = []
         audience_source = "manual"
+        extraction_stats = {"found": 0, "missing": 0, "columns": []}
 
         # Process manual numbers
         for num in manual_numbers:
-            if not num:
-                continue
-            num = num.strip()
-            if num:
-                phone_numbers.append(num)
-                full_audience_data.append({"phone_number": num})
+            if num and num.strip():
+                cleaned_num = num.strip()
+                phone_numbers.append(cleaned_num)
+                full_audience_data.append({"phone_number": cleaned_num})
 
-        # If client-side JSON exists (preferred)
+        # Process CSV data from client-side JSON
         if csv_data_json:
             audience_source = "csv"
             try:
                 parsed = json.loads(csv_data_json)
                 csv_rows = parsed.get("data", []) if isinstance(parsed, dict) else parsed
 
-                # normalize keys and values for each row
+                if csv_rows:
+                    # Get column names for debugging
+                    first_row = csv_rows[0]
+                    extraction_stats["columns"] = list(first_row.keys()) if first_row else []
+                    print(f"📊 CSV Columns found: {extraction_stats['columns']}")
+
                 for raw_row in csv_rows:
                     cleaned = {}
                     for key, val in raw_row.items():
@@ -234,28 +286,24 @@ def step2(request):
                         v = "" if val is None else str(val).strip()
                         cleaned[k] = v
 
-                    # try to find phone in common names
-                    phone = (
-                        cleaned.get('phone')
-                        or cleaned.get('Phone')
-                        or cleaned.get('number')
-                        or cleaned.get('mobile')
-                        or cleaned.get('phone_number')
-                        or cleaned.get('contact')
-                        or cleaned.get('msisdn')
-                    )
-
-                    # if phone found, keep it; otherwise still keep row (useful for variables)
-                    if phone and phone.strip():
-                        phone_numbers.append(phone.strip())
+                    # Extract phone number with enhanced function
+                    phone = extract_phone_number(cleaned)
+                    
+                    if phone:
+                        phone_numbers.append(phone)
+                        extraction_stats["found"] += 1
+                    else:
+                        extraction_stats["missing"] += 1
+                    
                     full_audience_data.append(cleaned)
 
+                print(f"📊 Phone extraction stats: {extraction_stats}")
+
             except (json.JSONDecodeError, TypeError) as e:
-                # failed to parse JSON - leave lists as-is and log
                 print("step2: failed to parse csv_data_json:", e)
 
         else:
-            # Fallback: server-side file parse if file uploaded directly (in case JS didn't run)
+            # Fallback: server-side file parse
             csv_file = request.FILES.get("csv_file")
             if csv_file:
                 audience_source = "csv"
@@ -263,8 +311,10 @@ def step2(request):
                     decoded = csv_file.read().decode('utf-8')
                     io_string = io.StringIO(decoded)
                     reader = csv.DictReader(io_string)
-                    # print debug headers
-                    print("Server CSV Columns =", reader.fieldnames)
+                    
+                    extraction_stats["columns"] = reader.fieldnames or []
+                    print(f"📊 Server CSV Columns: {extraction_stats['columns']}")
+
                     for row in reader:
                         cleaned = {}
                         for key, val in row.items():
@@ -274,43 +324,142 @@ def step2(request):
                             v = "" if val is None else str(val).strip()
                             cleaned[k] = v
 
-                        phone = (
-                            cleaned.get('phone')
-                            or cleaned.get('Phone')
-                            or cleaned.get('number')
-                            or cleaned.get('mobile')
-                            or cleaned.get('phone_number')
-                            or cleaned.get('contact')
-                            or cleaned.get('msisdn')
-                        )
-                        if phone and phone.strip():
-                            phone_numbers.append(phone.strip())
+                        phone = extract_phone_number(cleaned)
+                        
+                        if phone:
+                            phone_numbers.append(phone)
+                            extraction_stats["found"] += 1
+                        else:
+                            extraction_stats["missing"] += 1
+                            
                         full_audience_data.append(cleaned)
+
+                    print(f"📊 Server-side extraction stats: {extraction_stats}")
+
                 except Exception as e:
                     print("step2: server-side csv parse failed:", e)
 
-        # Remove duplicates and normalize phone list
+        # Remove duplicates and normalize
         unique_phone_numbers = list({p.strip() for p in phone_numbers if p and p.strip()})
 
-        # Save to wizard and session (preserve your structure)
+        # Save to wizard
         wizard["step2"] = {
             "phone_numbers": unique_phone_numbers,
             "full_audience_data": full_audience_data,
             "audience_source": audience_source,
+            "audience_count": len(unique_phone_numbers),
+            "extraction_stats": extraction_stats,  # For debugging
         }
         _set_wizard_data(request, wizard)
 
-        # Debug print so you can see server log
-        print("Step 2 Data Saved:", wizard["step2"])
+        print(f"✅ Step 2 Complete - Found {len(unique_phone_numbers)} unique phone numbers")
+        print(f"✅ Source: {audience_source}, Rows processed: {len(full_audience_data)}")
 
         return redirect("campaign_step3")
 
-    # GET path: render with any previously saved data
+    # GET request
     context = {
         "phone_numbers": step2_data.get("phone_numbers", []),
         "audience_source": step2_data.get("audience_source", ""),
+        "audience_count": step2_data.get("audience_count", 0),
     }
     return render(request, "campaign_target_audience.html", context)
+
+
+def extract_phone_number(row_data):
+    """
+    Extract phone number from row data using comprehensive field name matching
+    Handles various naming conventions and cases
+    """
+    if not row_data:
+        return None
+    
+    # Convert all keys to lowercase for case-insensitive matching
+    lower_row = {str(k).lower().strip(): str(v).strip() for k, v in row_data.items() if k is not None and v is not None}
+    
+    # Comprehensive list of possible phone number field names
+    phone_field_patterns = [
+        # Primary patterns
+        'phone', 'mobile', 'number', 'contact',
+        # Combined patterns
+        'phonenumber', 'phone_number', 'phone-number', 'phonenum',
+        'mobilenumber', 'mobile_number', 'mobile-number',
+        'contactnumber', 'contact_number', 'contact-number',
+        'telephone', 'tel', 'cell', 'cellphone',
+        # WhatsApp specific
+        'whatsapp', 'wa_number', 'wanumber', 'whatsapp_number',
+        # Technical names
+        'msisdn', 'dial', 'call',
+        # Short forms
+        'num', 'mob', 'ph', 'cel',
+        # With spaces/variations
+        'phone no', 'mobile no', 'contact no',
+        'phoneNo', 'mobileNo', 'contactNo',
+        # International formats
+        'phone_code', 'country_code',
+        # Common misspellings
+        'phon', 'mibile', 'moble', 'contct',
+        # Language variations
+        'telefono', 'telefone', 'handphone', 'hp'
+    ]
+    
+    # First pass: exact matches with common patterns
+    for pattern in phone_field_patterns:
+        if pattern in lower_row and lower_row[pattern]:
+            phone = lower_row[pattern]
+            if is_valid_phone(phone):
+                return phone
+    
+    # Second pass: partial matches (field contains phone-related words)
+    for key, value in lower_row.items():
+        if any(phone_word in key for phone_word in ['phone', 'mobile', 'number', 'contact', 'tel', 'cell', 'whatsapp']) and value:
+            if is_valid_phone(value):
+                return value
+    
+    # Third pass: look for any field that might contain a phone number
+    for key, value in lower_row.items():
+        if value and looks_like_phone_number(value):
+            return value
+    
+    return None
+
+def is_valid_phone(phone_str):
+    """
+    Basic phone number validation
+    """
+    if not phone_str or not isinstance(phone_str, str):
+        return False
+    
+    # Clean the phone number
+    clean_phone = re.sub(r'[^\d+]', '', phone_str)
+    
+    # Basic length check (minimum 8 digits for international numbers)
+    if len(clean_phone) < 8:
+        return False
+    
+    # Check if it contains mostly digits
+    digit_count = sum(c.isdigit() for c in phone_str)
+    if digit_count < 8:  # Minimum reasonable phone number length
+        return False
+    
+    return True
+
+def looks_like_phone_number(value):
+    """
+    Heuristic check if a value looks like a phone number
+    """
+    if not value or not isinstance(value, str):
+        return False
+    
+    # Remove common separators and check
+    clean_value = re.sub(r'[\s\-\(\)\+]', '', value)
+    
+    # Should be mostly digits
+    if len(clean_value) < 8:
+        return False
+    
+    digit_ratio = sum(c.isdigit() for c in clean_value) / len(clean_value)
+    return digit_ratio > 0.7  # At least 70% digits\
 
 
 def step3(request):
@@ -321,16 +470,16 @@ def step3(request):
     step3_data = wizard.get("step3", {})
     step2_data = wizard.get("step2", {})
 
-    # VAR LIST FROM CSV
+    # VARIABLE LIST FROM CSV
     full_rows = step2_data.get("full_audience_data", []) or []
     variable_list = list(full_rows[0].keys()) if full_rows else []
 
     if request.method == "POST":
 
-        # -------- INITIAL MESSAGE --------
+        # INITIAL MESSAGE
         initial_message = request.POST.get("initial_message", "").strip()
 
-        # -------- SMART QUESTIONS (first section) --------
+        # SMART QUESTIONS (first section)
         interested_list = request.POST.getlist("if_interested_msg[]")
         stop_list = request.POST.getlist("stop_msg[]")
 
@@ -341,46 +490,31 @@ def step3(request):
                 "stop": stop_list[i]
             })
 
-        # -------- FOLLOW-UP SECTIONS --------
-        followups = []
-
+        # FOLLOW-UP SECTION
         follow_msgs = request.POST.getlist("followup_message[]")
         conditions = request.POST.getlist("condition[]")
         send_afters = request.POST.getlist("send_after[]")
 
-        # Example: follow_if_interested_msg[0] = ['hello','reply']
-        # We must loop index wise
-        follow_if_interested = request.POST.lists()  # capture all lists
+        followups = []
 
-        # Extract deep lists manually
-        follow_if = []
-        follow_stop = []
-
-        # Django formats nested arrays as "follow_if_interested_msg[][]"
-        for key, value in request.POST.lists():
-            if key.startswith("follow_if_interested_msg"):
-                follow_if.append(value)
-            if key.startswith("follow_stop_msg"):
-                follow_stop.append(value)
-
-        # Build structured follow-ups
         for idx in range(len(follow_msgs)):
+            message = follow_msgs[idx].strip()
+
+            # ❗ Skip blank follow-up rows
+            if not message:
+                continue
+
+            condition = conditions[idx].strip() if idx < len(conditions) else ""
+            send_after = send_afters[idx].strip() if idx < len(send_afters) else ""
+
             followups.append({
-                "message": follow_msgs[idx],
-                "condition": conditions[idx],
-                "send_after": send_afters[idx],
+                "message": message,
+                "condition": condition,
+                "send_after": send_after,
                 "smart_questions": []
             })
 
-            # attach smart questions for each follow-up
-            if idx < len(follow_if):
-                for q in range(len(follow_if[idx])):
-                    followups[idx]["smart_questions"].append({
-                        "if_interested": follow_if[idx][q],
-                        "stop": follow_stop[idx][q] if idx < len(follow_stop) else ""
-                    })
-
-        # -------- SAVE INTO WIZARD --------
+        # SAVE INTO WIZARD
         wizard["step3"] = {
             "initial_message": initial_message,
             "smart_questions": smart_questions,
@@ -391,7 +525,7 @@ def step3(request):
 
         return redirect("campaign_step4")
 
-    # -------- GET SAVED VALUES FOR UI --------
+    # GET SAVED VALUES FOR UI
     context = {
         "initial_message": step3_data.get("initial_message", ""),
         "smart_questions": step3_data.get("smart_questions", []),
@@ -482,100 +616,124 @@ def step4(request):
     }
     return render(request, "campaign_schedule.html", context)
 
+from django.http import JsonResponse
+
 def step5(request):
-    """
-    Step 5 – Review & launch.
-    On POST we create the Campaign + Recipient rows using data from all steps.
-    """
     wizard = _get_wizard_data(request)
-    step1_data = wizard.get("step1", {})
-    step2_data = wizard.get("step2", {})
-    step3_data = wizard.get("step3", {})
-    step4_data = wizard.get("step4", {})
+
+    step1 = wizard.get("step1", {})
+    step2 = wizard.get("step2", {})
+    step3 = wizard.get("step3", {})
+    step4 = wizard.get("step4", {})
+
+    phone_numbers = step2.get("phone_numbers", [])
 
     if request.method == "POST":
-        # Use consistent local variable name 'campaign_name'
-        campaign_name = step1_data.get("campaign_name") or "Untitled Campaign"
-        description = step1_data.get("description", "")
-        sender_number = step1_data.get("sender_number", "")
+        missing = []
 
-        initial_message = step3_data.get("initial_message", "")
-        followup_message = step3_data.get("followup_message", "")
-        condition = request.POST.get("condition", "").strip()
-        send_after = request.POST.get("send_after", "").strip()
+        # Validate
+        if not step1.get("campaign_name"):
+            missing.append("Campaign Name missing (Step 1)")
 
-        start_date = step4_data.get("start_date") or None
-        start_time = step4_data.get("start_time") or None
-        timezone_val = step4_data.get("timezone", "")
-        messages_per_day = step4_data.get("messages_per_day") or None
-        sending_between = step4_data.get("sending_between", "")
+        if not step1.get("sender_number"):
+            missing.append("Sender Number missing (Step 1)")
 
-        phone_numbers = step2_data.get("phone_numbers", [])
-        audience_source = step2_data.get("audience_source", "")
+        phone_numbers = step2.get("phone_numbers", [])
+        if not phone_numbers:
+            missing.append("Audience not selected (Step 2)")
 
-        audience_count = len(phone_numbers)
+        if not step3.get("initial_message"):
+            missing.append("Initial Message missing (Step 3)")
 
-        # Create Campaign
-        campaign = Campaign.objects.create(
-            campaign_name=campaign_name, # <--- CORRECTED ARGUMENT NAME
-            description=description,
-            sender_number=sender_number,
-            message=initial_message,
-            followup_message=followup_message,
-            followup_condition=condition,
-            followup_delay=send_after,
-            timezone=timezone_val,
-            sending_window=sending_between,
-            audience_source=audience_source,
-            audience_count=audience_count or None,
-        )
+        followups = step3.get("followups", [])
+        valid_followups = [f for f in followups if f.get("message", "").strip()]
+        if not valid_followups:
+            missing.append("At least one follow-up message is required (Step 3)")
 
-        # Parse and attach schedule fields if provided
-        # from datetime import datetime (already imported at the top)
+        if missing:
+            return JsonResponse({"success": False, "errors": missing})
 
-        if start_date:
-            try:
-                campaign.start_date = datetime.strptime(start_date, "%Y-%m-%d").date()
-            except ValueError:
-                pass
+        # Combine datetime (FOR SCHEDULING LATER ONLY - NOT STORING)
+        try:
+            start_date = step4.get("start_date")  # YYYY-MM-DD
+            start_time = step4.get("start_time")  # HH:MM
 
-        if start_time:
-            try:
-                campaign.start_time = datetime.strptime(start_time, "%H:%M").time()
-            except ValueError:
-                pass
+            if start_date and start_time:
+                scheduled_datetime = datetime.strptime(
+                    f"{start_date} {start_time}",
+                    "%Y-%m-%d %H:%M"
+                )
+            else:
+                scheduled_datetime = None
 
-        if messages_per_day:
-            try:
-                campaign.messages_per_day = int(messages_per_day)
-            except (TypeError, ValueError):
-                pass
+        except Exception as e:
+            print("Datetime error:", e)
+            scheduled_datetime = None
 
-        campaign.save()
-
-        # Create Recipient rows (no automatic sending here – just storing audience)
-        for number in phone_numbers:
-            Recipient.objects.create(
-                campaign=campaign,
-                phone_number=number,
+        # Save Campaign
+        try:
+            campaign = Campaign.objects.create(
+                campaign_name=step1.get("campaign_name"),
+                description=step1.get("description", ""),
+                sender_number=step1.get("sender_number"),
+                message=step3.get("initial_message", ""),
+                timezone=step4.get("timezone", ""),
+                sending_window=step4.get("sending_between", ""),
+                audience_source=step2.get("audience_source", ""),
+                audience_count=len(phone_numbers),
             )
 
-        # Clear wizard from session
-        if WIZARD_SESSION_KEY in request.session:
-            del request.session[WIZARD_SESSION_KEY]
+            # Save start date & time separately (your requirement)
+            if step4.get("start_date"):
+                campaign.start_date = step4.get("start_date")
 
-        return redirect("campaign_list")
+            if step4.get("start_time"):
+                campaign.start_time = step4.get("start_time")
 
+            if step4.get("messages_per_day"):
+                campaign.messages_per_day = step4.get("messages_per_day")
+
+            campaign.save()
+
+            # Save recipients
+            for number in phone_numbers:
+                Recipient.objects.create(
+                    campaign=campaign,
+                    phone_number=number,
+                )
+
+            # ⚡ SEND INITIAL MESSAGE NOW (ONLY FOR TESTING)
+            initial_message = step3.get("initial_message", "Hello from your WhatsApp Campaign!")
+
+            for number in phone_numbers:
+                try:
+                    send_whatsapp_message(number, initial_message)
+                except Exception as e:
+                    print("Send error:", e)
+
+            # Clear wizard session
+            request.session.pop(WIZARD_SESSION_KEY, None)
+
+            return JsonResponse({"success": True})
+
+        except Exception as e:
+            return JsonResponse({
+                "success": False,
+                "errors": [f"Error saving campaign: {str(e)}"]
+            })
+
+    # GET render
     context = {
-        "step1": step1_data,
-        "step2": step2_data,
-        "initial_message": step3_data.get("initial_message", ""),
-        "followups": step3_data.get("followups", []),
-        "smart_questions": step3_data.get("smart_questions", []),
-        "step3": step3_data,
-        "step4": step4_data,
+        "step1": step1,
+        "step2": step2,
+        "step3": step3,
+        "step4": step4,
+        "phone_numbers": phone_numbers, 
+        "audience_count": len(phone_numbers),
     }
+
     return render(request, "campaign_review.html", context)
+
 
 @require_POST
 def update_step3_ajax(request):
@@ -590,35 +748,56 @@ def update_step3_ajax(request):
     kind = request.POST.get("kind")
 
     if kind == "initial":
-        initial_message = request.POST.get("initial_message", "").strip()
-        step3["initial_message"] = initial_message
+            initial_message = request.POST.get("initial_message", "").strip()
+            step3["initial_message"] = initial_message
+            
+            wizard["step3"] = step3
+            _set_wizard_data(request, wizard)
+
+            # 🎯 ADDED: Return the updated message for UI refresh
+            return JsonResponse({"ok": True, "success": True, "initial_message": initial_message})
 
     elif kind == "followup":
-        try:
-            idx = int(request.POST.get("index", "0"))
-        except ValueError:
-            return JsonResponse({"ok": False, "error": "invalid index"}, status=400)
+            # ... (Your existing logic for index and followups)
 
-        followup_message = request.POST.get("followup_message", "").strip()
-        condition = request.POST.get("condition", "").strip()
-        send_after = request.POST.get("send_after", "").strip()
+            try:
+                idx = int(request.POST.get("index", "0"))
+            except ValueError:
+                return JsonResponse({"ok": False, "error": "invalid index"}, status=400)
 
-        followups = step3.get("followups", [])
+            followup_message = request.POST.get("followup_message", "").strip()
+            condition = request.POST.get("condition", "").strip()
+            send_after = request.POST.get("send_after", "").strip()
 
-        # Ensure list long enough
-        while len(followups) <= idx:
-            followups.append({
-                "message": "",
-                "condition": "",
-                "send_after": "",
-                "smart_questions": []
+            followups = step3.get("followups", [])
+
+            # Ensure list long enough
+            while len(followups) <= idx:
+                followups.append({
+                    "message": "",
+                    "condition": "",
+                    "send_after": "",
+                    "smart_questions": []
+                })
+
+            followups[idx]["message"] = followup_message
+            followups[idx]["condition"] = condition
+            followups[idx]["send_after"] = send_after
+
+            step3["followups"] = followups
+
+            wizard["step3"] = step3
+            _set_wizard_data(request, wizard)
+
+            # 🎯 ADDED: Return the updated message and meta data for UI refresh
+            return JsonResponse({
+                "ok": True, 
+                "success": True, 
+                "followup_message": followup_message,
+                "condition": condition,
+                "send_after": send_after,
+                "index": idx,
             })
-
-        followups[idx]["message"] = followup_message
-        followups[idx]["condition"] = condition
-        followups[idx]["send_after"] = send_after
-
-        step3["followups"] = followups
 
     else:
         return JsonResponse({"ok": False, "error": "invalid kind"}, status=400)
@@ -627,3 +806,287 @@ def update_step3_ajax(request):
     _set_wizard_data(request, wizard)
 
     return JsonResponse({"ok": True})
+
+def create_folder(request):
+    import json
+    data = json.loads(request.body.decode("utf-8"))
+    name = data.get("folder_name")
+
+    folder = Folder.objects.create(name=name)
+
+    return JsonResponse({
+        "success": True,
+        "folder": {"id": folder.id, "name": folder.name}
+    })
+
+
+
+def folder_list(request):
+    folders = Folder.objects.all().order_by("-id")
+    templates = Template.objects.filter(folder__isnull=True).order_by("-id")
+    total_templates = templates.count()
+    return render(request, "folder_list.html", {
+        "folders": folders,
+        "templates": templates,
+        "total_templates": total_templates,
+        "current_folder": None,
+    })
+
+
+def folder_view(request, folder_id):
+    folder = Folder.objects.get(id=folder_id)
+    templates = Template.objects.filter(folder=folder)
+
+    return render(request, "folder_view.html", {
+        "current_folder": folder,
+        "templates": templates,
+    })
+
+def create_template(request):
+    folder_id = request.GET.get("folder_id", None)
+
+    if request.method == "POST":
+        # 1. Standard POST data
+        name = request.POST.get("name")
+        body = request.POST.get("body")
+        footer = request.POST.get("footer") # NOW YOU CAN SAVE FOOTER!
+        category = request.POST.get("category")
+        language = request.POST.get("language")
+        folder_id_post = request.POST.get("folder_id")
+
+        # Get header type from the *active* tab, e.g., 'Image' or 'None'
+        # You need to pass the active type from the form, I'll assume a hidden field or default.
+        # Since you don't have a hidden input for header_type, we'll determine it from the file uploads.
+        header_type = 'None'
+        header_file = None
+        
+        if request.FILES.get('header_image'):
+            header_type = 'Image'
+            header_file = request.FILES['header_image'] # You'll need to name your input fields
+        elif request.FILES.get('header_video'):
+            header_type = 'Video'
+            header_file = request.FILES['header_video']
+        elif request.FILES.get('header_document'):
+            header_type = 'Document'
+            header_file = request.FILES['header_document']
+
+
+        # 2. Extract Smart Questions (Dynamic data)
+        smart_questions = []
+        # request.POST.getlist() returns a list of all values for a given key
+        types = request.POST.getlist('smart_question_type[]')
+        if_interested_msgs = request.POST.getlist('if_interested_msg[]')
+        stop_msgs = request.POST.getlist('stop_msg[]')
+
+        # Since you have separate fields for 'if_interested' and 'stop_messages'
+        # we need to iterate over the length of the *block* which is implicit.
+        # The structure is: [block1_type1, block1_type2, block2_type1, block2_type2, ...]
+        # Based on your HTML: each block contains ONE 'if_interested' and ONE 'stop_messages'.
+        
+        for i in range(len(if_interested_msgs)):
+            # The 'type' is redundantly stored in your HTML but we can map the index:
+            # Type 1: if_interested (index 2*i)
+            # Type 2: stop_messages (index 2*i + 1)
+            
+            # Smart Question 1: If Interested
+            msg_if = if_interested_msgs[i].strip()
+            if msg_if:
+                 smart_questions.append({
+                    'type': 'if_interested',
+                    'message': msg_if
+                 })
+            
+            # Smart Question 2: Stop Messages
+            msg_stop = stop_msgs[i].strip()
+            if msg_stop:
+                smart_questions.append({
+                    'type': 'stop_messages',
+                    'message': msg_stop
+                })
+
+        # 3. Create Template object
+        template = Template.objects.create(
+            name=name,
+            content=body,
+            footer=footer, # Save footer
+            category=category,
+            language=language,
+            folder_id=folder_id_post if folder_id_post else None,
+            used_in_folder=True if folder_id_post else False,
+            
+            # Save files and header type
+            header_type=header_type,
+            header_file=header_file, 
+            
+            # Save Smart Questions as JSON
+            smart_questions_data=smart_questions if smart_questions else None
+        )
+
+        # redirect back properly
+        if folder_id_post:
+            return redirect("folder_view", folder_id_post)
+        else:
+            return redirect("folder_list")
+
+    return render(request, "create_template.html", {
+        "folder_id": folder_id,
+    })
+
+
+def get_template_data(request, id):
+    t = Template.objects.get(id=id)
+
+    return JsonResponse({
+        "name": t.name,
+        "category": t.category,
+        "language": t.language,
+
+        # initial message
+        "initial_message": t.content if t.content else "",
+
+        # footer
+        "footer": t.footer if t.footer else "",
+
+        # header file / image video doc
+        "header_type": t.header_type,
+        "header_file": t.header_file.url if t.header_file else None,
+
+        # smart questions JSON list
+        "smart_questions": t.smart_questions_data if t.smart_questions_data else []
+    })
+
+def update_template(request, id):
+    if request.method == "POST":
+        data = json.loads(request.body)
+
+        t = Template.objects.get(id=id)
+        t.name = data["name"]
+        t.category = data["category"]
+        t.language = data["language"]
+        t.content = data["content"]
+
+        # Update smart questions
+        t.smart_questions_data = [
+            {"type": "custom", "message": msg}
+            for msg in data["smart_questions"]
+        ]
+
+        t.save()
+
+        return JsonResponse({"success": True})
+
+    return JsonResponse({"success": False})
+
+
+def delete_template(request, id):
+    if request.method == "POST":
+        Template.objects.filter(id=id).delete()
+        return JsonResponse({"success": True})
+
+    return JsonResponse({"success": False})
+
+
+def groups_list(request):
+    groups = Group.objects.all().order_by("title")
+    return render(request, "groups_list.html", {"groups": groups})
+
+def add_group(request):
+    if request.method == "POST":
+        Group.objects.create(
+            title=request.POST["title"],
+            description=request.POST.get("description")
+        )
+        return redirect("groups_list")
+
+    return render(request, "add_group.html")
+
+def edit_group(request, id):
+    group = Group.objects.get(id=id)
+
+    if request.method == "POST":
+        group.title = request.POST["title"]
+        group.description = request.POST.get("description")
+        group.save()
+        return redirect("groups_list")
+
+    return render(request, "edit_group.html", {"group": group})
+
+def delete_group(request, id):
+    try:
+        Group.objects.get(id=id).delete()
+        return JsonResponse({"success": True})
+    except:
+        return JsonResponse({"success": False})
+    
+def add_contact(request):
+    groups = Group.objects.all()
+
+    if request.method == "POST":
+        name = request.POST["name"]
+        phone = request.POST["phone"]
+        email = request.POST.get("email")
+
+        group_id = request.POST.get("group")
+
+        group_obj = None if group_id == "0" else Group.objects.get(id=group_id)
+
+        Contact.objects.create(
+            name=name,
+            phone=phone,
+            email=email,
+            group=group_obj
+        )
+
+        return redirect("contacts_list")
+
+    return render(request, "add_contact.html", {"groups": groups})
+
+
+def contacts_list(request):
+    group_id = request.GET.get("group")
+
+    groups = Group.objects.all()
+
+    if group_id:
+        contacts = Contact.objects.filter(group_id=group_id)
+        selected_group = Group.objects.get(id=group_id)
+    else:
+        contacts = Contact.objects.all()
+        selected_group = None
+
+    return render(request, "contacts_list.html", {
+        "groups": groups,
+        "contacts": contacts,
+        "selected_group": selected_group,
+    })
+
+def import_contacts_csv(request):
+    if request.method == "POST":
+
+        title = request.POST.get("group_title")
+        description = request.POST.get("group_description")
+        file = request.FILES.get("csv_file")
+
+        if not file:
+            return JsonResponse({"success": False, "msg": "No file uploaded"})
+
+        group = Group.objects.create(title=title, description=description)
+
+        import csv, io
+        data = file.read().decode("utf-8")
+        reader = csv.DictReader(io.StringIO(data))
+
+        for row in reader:
+            Contact.objects.create(
+                first_name=row.get("first_name"),
+                last_name=row.get("last_name"),
+                mobile_number=row.get("mobile_number"),
+                language=row.get("language"),
+                country=row.get("country"),
+                email=row.get("email"),
+                group=group
+            )
+
+        return JsonResponse({"success": True})
+
+    return JsonResponse({"success": False})

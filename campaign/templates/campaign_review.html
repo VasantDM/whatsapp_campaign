@@ -40,7 +40,6 @@
                 <span class="step-bullet"></span>
                 <span class="text-black">Step 5 to 5</span>
             </div>
-           
         </div>
 
         <form id="step5-form" method="post">
@@ -55,7 +54,14 @@
                             <span>Campaign Details</span>
                             <h4>{{ step1.campaign_name|default:"Untitled Campaign" }}</h4>
                         </div>
-                        <span class="created-date">Created on June 15, 2024</span>
+                       {% if step4.start_date %}
+                            <span class="created-date">
+                                Scheduled for: {{ step4.start_date }} 
+                                {% if step4.start_time %}at {{ step4.start_time }}{% endif %}
+                            </span>
+                        {% else %}
+                            <span class="created-date">Not scheduled yet</span>
+                        {% endif %}
                     </div>
                     
                     
@@ -72,16 +78,23 @@
                 <div class="col-6 summary-block">
                     <div class="audience-metrics mb-4">
                         <div class="d-flex justify-content-between mb-3">
-                        <p class="block-title">Audience</p>
-                        <a href="#" class="edit-icon"><i class="fa-solid fa fa-edit"></i></a>
+                            <p class="block-title">Audience</p>
+                            <a href="{% url 'campaign_step2' %}" class="edit-icon">
+                                <i class="fa-solid fa fa-edit"></i>
+                            </a>
                         </div>
                         <div class="audience-metrics">
                             <h3>
-                                    <p class="block-title" style="text-align: left;">Total Leads</p>
-                                     <span class="d-flex justify-content-between">{{ step2.phone_numbers|length }}
-                                    <i class="fa-solid fa-users"></i></span>
-                                </h3>
-                            <p class="block-title mt-3">Source: <span class="block-value">{{ step2.audience_source|default:"-" }}</span>
+                                <p class="block-title" style="text-align: left;">Total Leads</p>
+                                <span class="d-flex justify-content-between">
+                                    {{ phone_numbers|length }}
+                                    <i class="fa-solid fa-users"></i>
+                                </span>
+                            </h3>
+                            <p class="block-title mt-3">
+                                Source: <span class="block-value">{{ step2.audience_source|default:"manual" }}</span>
+                            </p>
+                           
                         </div>
                     </div>
                 </div>
@@ -144,36 +157,30 @@
     </div>
 </div>
 
-     <!-- Follow-Up Messages -->
-            {% if step3.followups %}
-                {% for f in step3.followups %}
-                    <div class="message-review-card mt-3">
+    {% if step3.followups %}
+    {% for f in step3.followups %}
+        <div class="message-review-card follow-up">
+    <div class="card-content">
 
-                        <div class="d-flex align-items-start">
-                            <i class="fa-solid fa-clock text-warning me-2 mt-1"></i>
+        <div class="d-flex justify-content-between align-items-center">
+            <h6>Follow-Up {{ forloop.counter }}</h6>
+            <i class="fa fa-edit edit-icon" onclick="openEditPopup('followup', {{ forloop.counter0 }})"></i> 
+        </div>
 
-                            <div>
-                                <h6 class="mb-1">Follow-Up {{ forloop.counter }}</h6>
+        <p class="message-text followup-preview" data-index="{{ forloop.counter0 }}"> 
+            {{ f.message }}
+        </p>
 
-                                <p class="text-muted mb-1">
-                                    {{ f.message }}
-                                </p>
-
-                                <p class="small text-secondary mb-0">
-                                    <strong>Condition:</strong> {{ f.condition }} <br>
-                                    <strong>Send After:</strong> {{ f.send_after }}
-                                </p>
-                            </div>
-                        </div>
-
-                    </div>
-                {% endfor %}
-            {% else %}
-                <p class="text-muted">No follow-up messages added.</p>
-            {% endif %}
-
+        <div class="meta-text" data-index="{{ forloop.counter0 }}">
+            Send after: <span class="highlight followup-send-after-{{ forloop.counter0 }}">{{ f.send_after }}</span><br>
+            If: <span class="highlight followup-condition-{{ forloop.counter0 }}">{{ f.condition }}</span>
         </div>
     </div>
+</div>
+    {% endfor %}
+{% else %}
+    <p class="text-muted">No follow-up messages added.</p>
+{% endif %}
 
 
 
@@ -288,26 +295,37 @@ let currentFollowupIndex = null;
 
 function openEditPopup(type, index = null) {
     if (type === 'initial') {
-        // Set current initial message in textarea
-        document.getElementById('edit-initial-textarea').value = document.getElementById('initial-message-preview').innerText;
+        // This is now fixed to use the displayed text
+        document.getElementById('edit-initial-textarea').value = 
+            document.getElementById('initial-message-preview').innerText.trim(); 
         document.getElementById('edit-initial-popup').style.display = 'flex';
+        
     } else if (type === 'followup') {
         currentFollowupIndex = index;
         document.getElementById('edit-followup-index').value = index;
+
+        // 🎯 FIX: Select the specific follow-up card using querySelectorAll
+        // 1. Get ALL elements with the class 'message-review-card follow-up' (only follow-ups)
+        const followupCards = document.querySelectorAll('.message-review-card.follow-up');
         
-        // Get the followup data from the preview
-        const previewElement = document.querySelector(`.followup-preview[data-index="${index}"]`);
-        if (previewElement) {
-            document.getElementById('edit-followup-textarea').value = previewElement.innerText;
+        // 2. Select the correct card using the 0-based index
+        const cardElement = followupCards[index]; // Use the index directly on the Nodelist
+        
+        if (cardElement) {
+            // 3. Set Follow-up Message Text
+            // Query for the message text ONLY within the specific card
+            const messageText = cardElement.querySelector('.card-content .message-text').innerText.trim();
+            document.getElementById('edit-followup-textarea').value = messageText;
             
-            // Get condition and send-after from meta
-            const metaElement = previewElement.nextElementSibling;
-            if (metaElement) {
-                const sendAfterMatch = metaElement.innerHTML.match(/Send After: <span[^>]*>([^<]*)<\/span>/);
-                const conditionMatch = metaElement.innerHTML.match(/If: <span[^>]*>([^<]*)<\/span>/);
+            // 4. Set Condition and Send After
+            const metaTextElement = cardElement.querySelector('.meta-text');
+            if (metaTextElement) {
+                // Find the spans holding the value
+                const sendAfterSpan = metaTextElement.querySelector('.highlight:first-of-type');
+                const conditionSpan = metaTextElement.querySelector('.highlight:last-of-type');
                 
-                if (sendAfterMatch) document.getElementById('edit-followup-send-after').value = sendAfterMatch[1];
-                if (conditionMatch) document.getElementById('edit-followup-condition').value = conditionMatch[1];
+                if (sendAfterSpan) document.getElementById('edit-followup-send-after').value = sendAfterSpan.innerText.trim();
+                if (conditionSpan) document.getElementById('edit-followup-condition').value = conditionSpan.innerText.trim();
             }
         }
         document.getElementById('edit-followup-popup').style.display = 'flex';
@@ -327,8 +345,10 @@ function closeEditPopup(type) {
 document.getElementById('edit-initial-form').addEventListener('submit', function(e) {
     e.preventDefault();
     const formData = new FormData(this);
+    formData.append('kind', 'initial'); // 🎯 ADDED: kind parameter
     
-    fetch(window.location.href, {
+    // Change fetch URL to the update endpoint (assuming it's named 'update_step3_ajax')
+    fetch("/campaign/update-step3-ajax/", { // 🎯 CHANGED: Use the correct AJAX URL
         method: 'POST',
         body: formData,
         headers: {
@@ -337,19 +357,25 @@ document.getElementById('edit-initial-form').addEventListener('submit', function
     })
     .then(response => response.json())
     .then(data => {
-        if (data.success) {
+        // 🎯 FIXED: The 'success' check and use of 'initial_message' from the server response
+        if (data.success && data.initial_message !== undefined) { 
             document.getElementById('initial-message-preview').innerText = data.initial_message;
             closeEditPopup('initial');
+        } else {
+             // Handle error/undefined case
+             console.error('Initial message update failed:', data.errors || 'Unknown error');
         }
     })
     .catch(error => console.error('Error:', error));
 });
-
+// Handle Follow-up Message form submission
 document.getElementById('edit-followup-form').addEventListener('submit', function(e) {
     e.preventDefault();
     const formData = new FormData(this);
+    formData.append('kind', 'followup');
     
-    fetch(window.location.href, {
+    // IMPORTANT: Use the correct URL here (UPDATE_URL or the hardcoded path)
+    fetch('/campaign/update-step3-ajax/', { 
         method: 'POST',
         body: formData,
         headers: {
@@ -359,16 +385,28 @@ document.getElementById('edit-followup-form').addEventListener('submit', functio
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            // Update the preview
-            const previewElement = document.querySelector(`.followup-preview[data-index="${currentFollowupIndex}"]`);
-            if (previewElement) {
-                previewElement.innerText = data.followup_message;
-                const metaElement = previewElement.nextElementSibling;
-                if (metaElement) {
-                    metaElement.innerHTML = `Send After: <span class="highlight-green">${data.send_after}</span> If: <span class="highlight-green">${data.condition}</span>`;
+            
+            // 1. Find the correct card using the index returned from the server (data.index)
+            const followupCards = document.querySelectorAll('.message-review-card.follow-up');
+            const cardElement = followupCards[data.index];
+            
+            if (cardElement) {
+                // 2. Update message text
+                cardElement.querySelector('.message-text').innerText = data.followup_message;
+                
+                // 3. Update meta text (condition and send_after)
+                const metaTextElement = cardElement.querySelector('.meta-text');
+                if (metaTextElement) {
+                    // Use the exact HTML structure and classes from the original template
+                    metaTextElement.innerHTML = `
+                        Send after: <span class="highlight">${data.send_after}</span><br>
+                        If: <span class="highlight">${data.condition}</span>
+                    `;
                 }
             }
             closeEditPopup('followup');
+        } else {
+             console.error('Follow-up message update failed:', data.errors || 'Unknown error');
         }
     })
     .catch(error => console.error('Error:', error));
@@ -410,5 +448,51 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
+<script>
+document.getElementById('step5-form').addEventListener('submit', function (e) {
+    e.preventDefault();
 
+    const formData = new FormData(this);
+
+    fetch("", {
+        method: "POST",
+        body: formData,
+        headers: {"X-Requested-With": "XMLHttpRequest"}
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        if (data.success === false) {
+            data.errors.forEach(err => {
+                Toastify({
+                    text: err,
+                    duration: 3000,
+                    gravity: "top",
+                    position: "right",
+                    backgroundColor: "#FF4444",
+                }).showToast();
+            });
+            return;
+        }
+
+        if (data.success === true) {
+            Toastify({
+                text: "Campaign created successfully",
+                duration: 3000,
+                gravity: "top",
+                position: "right",
+                backgroundColor: "#28a745",
+            }).showToast();
+
+            setTimeout(() => {
+                window.location.href = "/campaigns/";
+            }, 1500);
+        }
+
+    });
+});
+</script>
+
+<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
 {% endblock %}

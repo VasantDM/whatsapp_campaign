@@ -1,0 +1,540 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'assets/css/template.css' %}">
+
+<div class="container-fluid template-page">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h3 class="fw-bold">Template Management</h3>
+      <p class="text-muted small mb-0">Build a WhatsApp-ready message template.</p>
+    </div>
+
+    <div class="d-flex gap-2 align-items-center">
+      
+      <!-- <select id="categoryFilter" class="form-select w-auto">
+        <option value="all">All Categories</option>
+      </select> -->
+
+      <!-- Update the url name if your view name is different -->
+      <a href="{% url 'create_template' %}" class="btn logo-backgroundColor text-white px-4">
+        <i class="fa fa-plus me-2"></i> Create new Template
+      </a>
+    </div>
+  </div>
+
+  <div class="form-card mb-4">
+
+    <!-- Folder Section -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="fw-bold mb-0">Created Folders</h6>
+      <button class="btn btn-outline-secondary btn-sm" onclick="openFolderModal()">
+        <i class="fa fa-plus me-2"></i> New Folder
+      </button>
+    </div>
+
+    <input id="searchInput" type="search" class="form-control form-control-sm mb-4" placeholder="Search templates..." style="width:260px">
+    <div class="folder-grid-container d-flex flex-wrap gap-3 mb-3" id="folderGrid">
+      {% for folder in folders %}
+      <div class="folder-card shadow-sm folder-item" data-name="{{ folder.name|lower }}" onclick="location.href='{% url 'folder_view' folder.id %}'">
+        <div class="folder-icon">
+          <svg class="folder-color" xmlns="http://www.w3.org/2000/svg" width="46" height="46" viewBox="0 0 256 256">
+            <path fill="currentColor" d="M224 64h-69.33l-27.74-20.8a16.12 16.12 0 0 0-9.6-3.2H72a16 16 0 0 0-16 16v16H40a16 16 0 0 0-16 16v112a16 16 0 0 0 16 16h152.89A15.13 15.13 0 0 0 208 200.89V184h16.89A15.13 15.13 0 0 0 240 168.89V80a16 16 0 0 0-16-16m0 104h-16v-56a16 16 0 0 0-16-16h-69.33L94.93 75.2a16.12 16.12 0 0 0-9.6-3.2H72V56h45.33l29.87 22.4A8 8 0 0 0 152 80h72Z"/>
+          </svg>
+        </div>
+        <div class="folder-name">{{ folder.name }}</div>
+        <div class="folder-meta small text-muted">Templates: {{ folder.template_set.count }}</div>
+      </div>
+      {% empty %}
+      <p class="text-muted" id="noFoldersMsg">No folders yet.</p>
+      {% endfor %}
+
+      <!-- View More button (will be toggled by JS) -->
+      <div id="viewMoreBtn" class="folder-card shadow-sm d-none justify-content-center align-items-center text-center" style="background:#f8f9fa; cursor:pointer" onclick="toggleFolderView()">
+        <div id="viewMoreContent">
+            <svg class="folder-color" xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="4"><path fill="currentColor" d="M18 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 24H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V30a2 2 0 0 0-2-2ZM42 4H30a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path stroke-linecap="round" d="M28 28h16m-8 8h8m-16 8h16"/></g></svg>
+          <div class="fw-bold text-secondary small">View More</div>
+          <div class="text-muted small">(<span id="hiddenCount">0</span> more)</div>
+        </div>
+        <div id="viewLessContent" class="d-none">
+            <svg class="folder-color" xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="4"><path fill="currentColor" d="M18 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 24H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V30a2 2 0 0 0-2-2ZM42 4H30a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path stroke-linecap="round" d="M28 28h16m-8 8h8m-16 8h16"/></g></svg>
+          <div class="fw-bold text-secondary small">View Less</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Templates grid (uncategorized templates) -->
+     <div class="form-card">
+      <div class="template-status fw-bold text-black">List Of Templates</div>
+            <div class="step-header-text">
+                <span class="step-bullet mb-3"></span>
+                <span class="mb-3">Total Templates: {{ total_templates }}</span>
+            </div>
+      <div class="row g-4" id="templateList">
+        
+        {% for t in templates %}
+        <div class="col-md-3 template-item" data-category="{{ t.category|default:'' }}" data-name="{{ t.name|lower }}">
+          <div class="template-card shadow-sm h-100 d-flex flex-column">
+            
+            <div class="template-body p-2 d-flex flex-column">
+              <div class="d-flex justify-content-between">
+                <svg xmlns="http://www.w3.org/2000/svg" style="color: #25d366;" width="25" height="25" viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M10.364 4.51a1.994 1.994 0 0 0-1.945 1.994v35.002a1.995 1.995 0 0 0 1.944 1.994h27.224a1.994 1.994 0 0 0 1.994-1.994V14.472h-7.977a1.995 1.995 0 0 1-1.945-1.995V4.5Zm19.205 0l9.962 9.962m-23.693 8.456h16.274M15.838 34.994h16.274m-16.274-6.033h16.274" stroke-width="1"/></svg>
+                <button class="btn btn-sm logo-color mb-4"
+                        style="border: 1px solid #25d366;"
+                        onclick="openPreview({{ t.id }})">
+                    Preview
+                </button>
+              </div>
+              <h6 class="fw-bold mb-3">{{ t.name }}</h6>
+              <div class="d-flex justify-content-between template-meta mb-3 small text-muted ">
+                <span class="d-block mb-1"><i class="fa fa-briefcase me-1"></i> {{ t.category }}</span>
+                <span><i class="fa fa-language me-1"></i> {{ t.language }}</span>
+              </div>
+              
+              <div class="mt-auto d-flex justify-content-between align-items-center">
+                  <button class="btn small text-black me-2" onclick="editTemplate({{ t.id }})">Edit</button>
+                  <button  class="btn small text-black" onclick="deleteTemplate({{ t.id }})">Delete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5">
+          <p class="text-muted">No templates found.</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- previewModal Folder View Section -->
+<div id="previewModal" class="modal fade" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">
+          Template Preview</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body" id="previewContent">
+         <!-- Data will load here -->
+         Loading...
+      </div>
+
+      <div class="d-flex justify-content-between modal-footer">
+        <button class="btn border" data-bs-dismiss="modal">Close</button>
+        <button class="btn logo-backgroundColor"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M21 7L9 19l-5.5-5.5l1.41-1.41L9 16.17L19.59 5.59z"/></svg>
+          Use Template</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- TEMPLATE edit  POPUP -->
+ <div id="editTemplateModal" class="modal fade" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Edit Template</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body" id="editTemplateContent">
+         Loading...
+      </div>
+
+      <div class="d-flex justify-content-between modal-footer">
+        <button class="btn border" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn logo-backgroundColor text-white" onclick="updateTemplate()">Update Template</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+
+<!-- Folder Modal -->
+<div id="folderModal" class="folder-modal" style="display:none">
+  <div class="folder-modal-content">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="fw-bold">Create Folder</h5>
+      <span style="cursor:pointer;font-size:22px;" onclick="closeFolderModal()">&times;</span>
+    </div>
+
+    <input type="text" id="folderName" class="form-control mb-3" placeholder="Enter Folder Name">
+    <div class="d-flex justify-content-end gap-2">
+      <button class="btn btn-light" onclick="closeFolderModal()">Cancel</button>
+      <button class="btn logo-backgroundColor text-white" onclick="saveFolder()">Save</button>
+    </div>
+  </div>
+</div>
+
+<style>
+/* small style improvements */
+.folder-card { width: 220px; padding:14px; border-radius:12px; display:flex; flex-direction:column; gap:8px; }
+.folder-icon { margin-bottom:6px; }
+.folder-name { font-weight:700; }
+.folder-meta { color:#6c757d; font-size:12px; }
+.folder-item.folder-hidden { display:none !important; }
+/* Folder Modal Overlay */
+.folder-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    display: flex; /* so JS display='flex' works */
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+/* Modal box style */
+.folder-modal-content {
+    background: #fff;
+    padding: 20px;
+    width: 380px;
+    border-radius: 12px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+</style>
+
+<script>
+// --- View More / View Less for folders ---
+let isExpanded = false;
+function updateFolderGrid() {
+  const MAX_VISIBLE = 7;
+  const folders = Array.from(document.querySelectorAll('.folder-grid-container .folder-item'));
+  const viewMoreBtn = document.getElementById('viewMoreBtn');
+  const hiddenCountSpan = document.getElementById('hiddenCount');
+
+  if (!folders.length) {
+    viewMoreBtn.classList.add('d-none');
+    return;
+  }
+
+  if (folders.length <= MAX_VISIBLE) {
+    folders.forEach(f => f.classList.remove('folder-hidden'));
+    viewMoreBtn.classList.add('d-none');
+    return;
+  }
+
+  const hiddenCount = folders.length - MAX_VISIBLE;
+  hiddenCountSpan.innerText = hiddenCount;
+  viewMoreBtn.classList.remove('d-none');
+
+  folders.forEach((f, i) => {
+    if (i < MAX_VISIBLE) f.classList.remove('folder-hidden');
+    else f.classList.toggle('folder-hidden', !isExpanded);
+  });
+
+  // toggle text
+  document.getElementById('viewMoreContent').classList.toggle('d-none', isExpanded);
+  document.getElementById('viewLessContent').classList.toggle('d-none', !isExpanded);
+}
+function toggleFolderView() { isExpanded = !isExpanded; updateFolderGrid(); }
+
+function applyFilters() {
+  const q = (document.getElementById('searchInput').value || '')
+              .trim().toLowerCase();
+
+  /* -------------------------
+     1. FILTER FOLDERS
+  -------------------------- */
+  const folderItems = document.querySelectorAll('.folder-item');
+
+  folderItems.forEach(f => {
+    const name = (f.dataset.name || '').toLowerCase();
+    f.style.display = (!q || name.includes(q)) ? 'flex' : 'none';
+  });
+
+  /* Recalculate view more only when search is empty */
+  if (!q) {
+    updateFolderGrid();
+  } else {
+    // when user searches → show all, disable viewMore
+    document.getElementById('viewMoreBtn').classList.add('d-none');
+  }
+
+  /* -------------------------
+     2. FILTER TEMPLATES
+  -------------------------- */
+  const items = document.querySelectorAll('#templateList .template-item');
+  const cat = (document.getElementById('categoryFilter').value || "all").toLowerCase();
+
+  items.forEach(it => {
+    const name = (it.dataset.name || '').toLowerCase();
+    const c = (it.dataset.category || '').toLowerCase();
+
+    const matchName = !q || name.includes(q);
+    const matchCat = (cat === 'all') || (c === cat);
+
+    it.style.display = (matchName && matchCat) ? 'block' : 'none';
+  });
+}
+
+
+// attach listeners
+document.addEventListener('DOMContentLoaded', function(){
+  updateFolderGrid();
+  document.getElementById('searchInput').addEventListener('input', applyFilters);
+  document.getElementById('categoryFilter').addEventListener('change', applyFilters);
+});
+
+// --- Folder modal + ajax create ---
+function openFolderModal(){ document.getElementById('folderModal').style.display='flex'; }
+function closeFolderModal(){ document.getElementById('folderModal').style.display='none'; }
+
+function saveFolder(){
+  const name = document.getElementById('folderName').value.trim();
+  if(!name){ alert('Folder name required'); return; }
+
+  fetch("/templates/create-folder/", {  // adjust endpoint if different
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": "{{ csrf_token }}"
+    },
+    body: JSON.stringify({ folder_name: name })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if(data.success){
+      // insert before viewMoreBtn
+      const viewMoreBtn = document.getElementById('viewMoreBtn');
+      const container = document.querySelector('.folder-grid-container');
+      const html = `
+        <div class="folder-card shadow-sm folder-item" data-name="${data.folder.name.toLowerCase()}" onclick="location.href='/templates/folder/${data.folder.id}/'">
+          <div class="folder-icon">
+            <svg class="folder-color" xmlns="http://www.w3.org/2000/svg" width="46" height="46" viewBox="0 0 256 256"><path fill="currentColor" d="M224 64h-69.33l-27.74-20.8a16.12 16.12 0 0 0-9.6-3.2H72a16 16 0 0 0-16 16v16H40a16 16 0 0 0-16 16v112a16 16 0 0 0 16 16h152.89A15.13 15.13 0 0 0 208 200.89V184h16.89A15.13 15.13 0 0 0 240 168.89V80a16 16 0 0 0-16-16m0 104h-16v-56a16 16 0 0 0-16-16h-69.33L94.93 75.2a16.12 16.12 0 0 0-9.6-3.2H72V56h45.33l29.87 22.4A8 8 0 0 0 152 80h72Z"/></svg>
+          </div>
+          <div class="folder-name">${data.folder.name}</div>
+          <div class="folder-meta small text-muted">Templates: 0</div>
+        </div>
+      `;
+      viewMoreBtn.insertAdjacentHTML('beforebegin', html);
+      closeFolderModal();
+      document.getElementById('folderName').value = '';
+      updateFolderGrid();
+    } else {
+      alert('Unable to create folder');
+    }
+  }).catch(e => { console.error(e); alert('Server error'); });
+}
+
+//-----------------------------------------------------------------------
+function openPreview(templateId) {
+    // Open modal immediately
+    var modal = new bootstrap.Modal(document.getElementById('previewModal'));
+    modal.show();
+
+    // Show loading
+    document.getElementById("previewContent").innerHTML = "<p>Loading...</p>";
+
+    fetch(`/templates/get/${templateId}/`)
+        .then(res => res.json())
+        .then(data => {
+
+            // FORMAT SMART QUESTIONS
+            let smartHTML = "";
+            if (Array.isArray(data.smart_questions)) {
+                smartHTML = data.smart_questions
+                    .map(q => `<p>• <strong>${q.type}</strong>: ${q.message}</p>`)
+                    .join("");
+            }
+
+            // HEADER PREVIEW
+            let headerHTML = "";
+            if (data.header_type === "Image" && data.header_file) {
+                headerHTML = `<img src="${data.header_file}" class="img-fluid mb-3">`;
+            }
+            if (data.header_type === "Video" && data.header_file) {
+                headerHTML = `<video src="${data.header_file}" controls class="w-100 mb-3"></video>`;
+            }
+            if (data.header_type === "Document" && data.header_file) {
+                headerHTML = `<a href="${data.header_file}" target="_blank" class="btn btn-primary mb-3">View Document</a>`;
+            }
+
+            // BUILD HTML
+            let html = `
+               <div class="d-flex align-items-center gap-2">
+                  <h4>Welcome Message</h4>-<h4>${data.name}</h4>
+                </div>
+                <div class="d-flex gap-3 mb-3 align-items-center" style="font-size:13px;">
+                  <p> <svg class="logo-color" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M19 4h-2V3a1 1 0 0 0-2 0v1H9V3a1 1 0 0 0-2 0v1H5a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3m1 15a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-7h16Zm0-9H4V7a1 1 0 0 1 1-1h2v1a1 1 0 0 0 2 0V6h6v1a1 1 0 0 0 2 0V6h2a1 1 0 0 1 1 1Z"/></svg> Last Updated: <strong>${data.last_updated || ""}</strong></p>
+                  <p><svg class="logo-color" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M2 20V4h8l2 2h10v14zm2-2h16V8h-8.825l-2-2H4zm0 0V6z"/></svg>Category:<strong> ${data.category ?? ""}</strong></p>
+                  <p><svg class="logo-color" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9 6.371C9 10.789 6.761 13 4 13m0-6.629h7"/><path d="M5 9c0 2.144 2.252 3.908 6 4m1 7l4-9l4 9m-.9-2h-6.2M6.694 3l.793.582"/></g></svg>Language:<strong> ${data.language ?? ""}</strong></p>
+                </div>
+                <hr>
+
+                ${headerHTML}
+                <div class="form-card">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                <svg class="logo-color" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="-2 -2 24 24"><g fill="currentColor"><path d="M7.46 2.332C8.74.913 10.746 0 13 0c3.866 0 7 2.686 7 6c0 1.989-1.13 3.752-2.868 4.844L17 10.92v4.05a1 1 0 0 1-1.718.696l-1.14-1.174c1.069-1.264 1.698-2.816 1.698-4.493c0-4.067-3.698-7.395-8.38-7.667"/><path d="m8.385 15.886l-3.667 3.78A1 1 0 0 1 3 18.97v-4.05l-.132-.076C1.129 13.752 0 11.989 0 10c0-3.314 3.134-6 7-6s7 2.686 7 6c0 2.726-2.121 5.028-5.026 5.758a8 8 0 0 1-.589.128"/></g></svg>
+                <h5>Initial Message</h5>
+                </div>
+                <p>${data.initial_message || ""}</p>
+                </div>
+
+                <div class="form-card mt-4">
+                <h5><svg class="logo-color gap-2" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M9 19q-2.925 0-4.962-2.037T2 12t2.038-4.962T9 5t4.963 2.038T16 12t-2.037 4.963T9 19m8.5-.475q-.575.2-1.037-.038T16 17.6q0-.275.188-.525t.462-.35q1.5-.5 2.425-1.8T20 12t-.925-2.925t-2.425-1.8q-.275-.1-.462-.35T16 6.4q0-.625.45-.875t1.025-.05Q19.5 6.2 20.75 7.988T22 12t-1.25 4t-3.25 2.525"/></svg> Smart Questions</h5>
+                
+                <div class="smart-questions-container">
+                  ${(() => {
+                    if (!Array.isArray(data.smart_questions) || !data.smart_questions.length) {
+                      return '<p class="text-muted">No smart questions added.</p>';
+                    }
+                    return data.smart_questions.map(function(q, idx) {
+                      // escape double quotes for attribute safety
+                      const msg = (q.message || '').replace(/"/g, '&quot;');
+                      const type = q.type || '';
+                      return '<div class="mb-2">' +
+                           '<div class="smart-question-box smart-toggle"><span class="form-label small fw-bold">Q' + (idx+1) + ' (' + type + ')</span></div>' +
+                           '<div class="smart-question-box smart-toggle"><span> ' + msg + '</span></div>' +
+                           '</div>';
+                    }).join('');
+                  })()}
+                </div>
+                 </div>
+                <style>
+                  .smart-questions-container .form-control[readonly] { background-color: #f8f9fa; border-color: #e9ecef; }
+                </style>
+
+
+               
+            `;
+
+            document.getElementById("previewContent").innerHTML = html;
+        })
+        .catch(err => {
+            document.getElementById("previewContent").innerHTML = 
+                "<p class='text-danger'>Error loading template data</p>";
+            console.error(err);
+        });
+}
+
+
+//----------- EDIT TEMPLATE --------------
+let editingTemplateId = null;
+
+function editTemplate(id) {
+    editingTemplateId = id;
+
+    var modal = new bootstrap.Modal(document.getElementById('editTemplateModal'));
+    modal.show();
+
+    document.getElementById("editTemplateContent").innerHTML = "Loading...";
+
+    fetch(`/templates/get/${id}/`)
+        .then(res => res.json())
+        .then(data => {
+            
+            let smartHTML = "";
+            if (data.smart_questions?.length) {
+                data.smart_questions.forEach((q, index) => {
+                    smartHTML += `
+                        <div class="mb-2">
+                            <label class="small fw-bold">Q${index + 1} (${q.type})</label>
+                            <input type="text" class="form-control"
+                                   name="smart_questions"
+                                   value="${q.message}">
+                        </div>`;
+                });
+            }
+
+            let html = `
+                <label class="fw-bold">Template Name</label>
+                <input id="editName" class="form-control mb-3" value="${data.name}">
+
+                <label class="fw-bold">Category</label>
+                <input id="editCategory" class="form-control mb-3" value="${data.category}">
+
+                <label class="fw-bold">Language</label>
+                <input id="editLanguage" class="form-control mb-3" value="${data.language}">
+
+                <label class="fw-bold">Initial Message</label>
+                <textarea id="editContent" class="form-control mb-3" rows="4">${data.initial_message}</textarea>
+
+                <h6 class="fw-bold mt-3">Smart Questions</h6>
+                ${smartHTML}
+
+                <p class="text-muted mt-2">Header editing not supported here. (Optional)</p>
+            `;
+
+            document.getElementById("editTemplateContent").innerHTML = html;
+        });
+}
+function updateTemplate() {
+    const payload = {
+        id: editingTemplateId,
+        name: document.getElementById("editName").value,
+        category: document.getElementById("editCategory").value,
+        language: document.getElementById("editLanguage").value,
+        content: document.getElementById("editContent").value,
+        smart_questions: Array.from(
+            document.querySelectorAll('#editTemplateContent input[name="smart_questions"]')
+        ).map(input => input.value)
+    };
+
+    fetch(`/templates/update/${editingTemplateId}/`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            window.location.reload(); 
+        } else {
+            Swal.fire("Error", "Failed to update template", "error");
+        }
+    });
+}
+//----------- DELETE TEMPLATE --------------
+function deleteTemplate(id) {
+    Swal.fire({
+        title: "Are you sure?",
+        text: "This template will be deleted permanently.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#d33",
+        cancelButtonColor: "#3085d6",
+        confirmButtonText: "Yes, delete it!"
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch(`/templates/delete/${id}/`, {
+                method: "POST",
+                headers: { "X-CSRFToken": "{{ csrf_token }}" }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire("Deleted!", "Template removed.", "success")
+                        .then(() => location.reload());
+                } else {
+                    Swal.fire("Error", "Delete failed!", "error");
+                }
+            });
+        }
+    });
+}
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+{% endblock %}
